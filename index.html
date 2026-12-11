@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first neuron: building the AND gate</title>
+<meta name="description" content="Computational Intelligence Lab, Post 1: build an AND gate with a single perceptron. Diagrams, runnable Python and a weights-and-bias playground.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0}
+/* Layout: single reading column, figures on graph-paper cards, code on dark slabs. */
+:root{
+  --paper:#f6f7f5; --card:#ffffff; --ink:#17212b; --muted:#56626d; --rule:#d8dcd8;
+  --accent:#1d5fd1; --accent-soft:#e4edfb; --bias:#b85f00; --bias-soft:#fbeedd;
+  --good:#1a7a4b; --good-soft:#e1f3e9; --bad:#b0372b; --bad-soft:#fae5e2;
+  --code-bg:#0f1a24; --code-fg:#d9e5f0; --code-dim:#7f93a5; --grid:rgba(23,33,43,.07);
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0e151c; --card:#151f29; --ink:#e6ecf1; --muted:#97a5b1; --rule:#27333e;
+    --accent:#6ba6ff; --accent-soft:#16273d; --bias:#f2a24f; --bias-soft:#33250f;
+    --good:#5fd08f; --good-soft:#12301f; --bad:#ff8c7d; --bad-soft:#3a1914;
+    --code-bg:#091016; --code-fg:#d9e5f0; --code-dim:#7f93a5; --grid:rgba(230,236,241,.07);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0e151c; --card:#151f29; --ink:#e6ecf1; --muted:#97a5b1; --rule:#27333e;
+  --accent:#6ba6ff; --accent-soft:#16273d; --bias:#f2a24f; --bias-soft:#33250f;
+  --good:#5fd08f; --good-soft:#12301f; --bad:#ff8c7d; --bad-soft:#3a1914;
+  --code-bg:#091016; --code-fg:#d9e5f0; --code-dim:#7f93a5; --grid:rgba(230,236,241,.07);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.65;
+  padding-block:0 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.wrap{max-width:46rem;margin:0 auto}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,6vw,2.9rem);letter-spacing:-.02em}
+h2{font-size:1.5rem;margin-top:3.2rem;margin-bottom:.9rem;letter-spacing:-.01em}
+h3{font-size:1.1rem;margin-top:1.8rem;margin-bottom:.5rem}
+p{margin:.8rem 0}
+header.post{padding-top:3rem;padding-bottom:1.5rem;border-bottom:1px solid var(--rule)}
+.crumbs{display:flex;flex-wrap:wrap;gap:.4rem .6rem;font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin-bottom:1rem}
+.crumbs span+span::before{content:"/";margin-right:.6rem;color:var(--rule)}
+.lede{font-size:1.2rem;color:var(--muted);margin-top:1rem;max-width:36rem}
+.byline{margin-top:1.4rem;font-size:.9rem;color:var(--muted)}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.1em .38em;border-radius:4px}
+.eq{font-family:var(--mono);font-size:1rem;background:var(--card);border:1px solid var(--rule);padding:.9rem 1.1rem;border-radius:6px;overflow-x:auto;margin:1rem 0;white-space:nowrap}
+.eq b{color:var(--accent)} .eq i{color:var(--bias);font-style:normal;font-weight:600}
+
+figure{margin:1.6rem 0}
+.plate{background-color:var(--card);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--rule);border-radius:8px;padding:1rem;overflow-x:auto}
+.plate svg{display:block;margin:0 auto;max-width:100%;height:auto}
+figcaption{font-size:.86rem;color:var(--muted);margin-top:.6rem}
+figcaption b{color:var(--ink)}
+svg text{font-family:var(--mono);fill:var(--ink)}
+svg .muted{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .bia{fill:var(--bias)}
+svg .stroke{stroke:var(--ink);fill:none;stroke-width:1.8}
+svg .node{fill:var(--card);stroke:var(--ink);stroke-width:1.8}
+svg .bnode{fill:var(--bias-soft);stroke:var(--bias);stroke-width:1.8}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}
+th,td{padding:.5rem .7rem;text-align:center;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-family:var(--display);font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:2px solid var(--ink)}
+td.num{font-family:var(--mono)}
+tr.fire td{background:var(--good-soft)}
+.chip{display:inline-block;font-family:var(--mono);font-size:.82rem;padding:.08rem .5rem;border-radius:99px;font-weight:500}
+.chip.t{background:var(--good-soft);color:var(--good)} .chip.f{background:var(--bad-soft);color:var(--bad)}
+.tt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:center}
+.tt .gate{justify-self:center}
+@media(max-width:34rem){.tt{grid-template-columns:minmax(0,1fr)}}
+
+.note{border-left:3px solid var(--bias);background:var(--bias-soft);padding:.8rem 1rem;border-radius:0 6px 6px 0;margin:1.4rem 0;font-size:.95rem}
+.note p{margin:.3rem 0}
+.try{border:2px solid var(--accent);border-radius:8px;padding:1.2rem 1.3rem;margin:2rem 0;background:var(--card)}
+.try h3{margin-top:0;color:var(--accent)}
+.try ol{padding-left:1.2rem;margin:.6rem 0}
+.try li{margin:.35rem 0}
+
+.codebox{position:relative;margin:1.2rem 0}
+.codebox .bar{display:flex;justify-content:space-between;align-items:center;background:#1b2a38;color:var(--code-dim);font-family:var(--mono);font-size:.78rem;padding:.4rem .8rem;border-radius:8px 8px 0 0}
+.codebox button{font:inherit;color:var(--code-fg);background:transparent;border:1px solid #38506a;border-radius:4px;padding:.15rem .6rem;cursor:pointer}
+.codebox button:hover{background:#243a50}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);font-family:var(--mono);font-size:.82rem;line-height:1.6;padding:1rem 1.1rem;overflow-x:auto;border-radius:0 0 8px 8px;tab-size:4}
+pre.out{border-radius:8px;color:#9fd8b5;margin:1.2rem 0 0}
+.lab{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:1.4rem 0 0}
+
+/* playground */
+.play{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:1.1rem;margin:1.5rem 0}
+.play-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+@media(max-width:40rem){.play-grid{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 3.2rem;align-items:center;gap:.5rem;margin:.5rem 0;font-family:var(--mono);font-size:.9rem}
+.ctl output{text-align:right;font-weight:600}
+.ctl.w label,.ctl.w output{color:var(--accent)} .ctl.b label,.ctl.b output{color:var(--bias)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl.b input[type=range]{accent-color:var(--bias)}
+.status{margin-top:.9rem;padding:.6rem .8rem;border-radius:6px;font-size:.92rem;background:var(--accent-soft)}
+.status.hit{background:var(--good-soft);color:var(--good);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+.presets button{font:inherit;font-size:.82rem;font-family:var(--mono);color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:4px;padding:.25rem .65rem;cursor:pointer}
+.presets button:hover{border-color:var(--accent);color:var(--accent)}
+.play table{font-size:.88rem;margin-top:.8rem}
+details{border:1px solid var(--rule);border-radius:6px;padding:.6rem 1rem;margin:.8rem 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+footer.post{margin-top:3.5rem;padding-top:1.2rem;border-top:1px solid var(--rule);font-size:.88rem;color:var(--muted)}
+.dot{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;vertical-align:baseline;margin-right:.3rem}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header class="post">
+  <div class="crumbs"><span>Computational Intelligence Lab</span><span>22MDCEL3</span><span>Week 1</span><span>Post 1</span></div>
+  <h1>Your first neuron: building the AND gate</h1>
+  <p class="lede">A perceptron is the simplest neural network. Here we make one behave like an AND gate by choosing its weights and a bias, and then check it with a few lines of Python.</p>
+  <div class="byline">Prepares you for Assignment #01 and Exercise #02 &middot; Course outcome CO4 &middot; Needs Python 3.10+, no libraries</div>
+</header>
+
+<h2>1. The AND gate and its truth table</h2>
+<p>An AND gate has two inputs and one output. The output is 1 only when both inputs are 1. In every other case it is 0.</p>
+<div class="tt">
+  <div class="scroll">
+    <table aria-label="AND truth table">
+      <thead><tr><th>x0</th><th>x1</th><th>y (target)</th></tr></thead>
+      <tbody>
+        <tr><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+        <tr><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr class="fire"><td class="num">1</td><td class="num">1</td><td class="num"><b>1</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <svg class="gate" width="170" height="100" viewBox="0 0 170 100" role="img" aria-label="AND gate symbol with inputs x0 and x1 and output y">
+    <path class="stroke" d="M40 14 H80 A36 36 0 0 1 80 86 H40 Z"/>
+    <line class="stroke" x1="8" y1="34" x2="40" y2="34"/><line class="stroke" x1="8" y1="66" x2="40" y2="66"/>
+    <line class="stroke" x1="116" y1="50" x2="150" y2="50"/>
+    <text x="0" y="28" font-size="12">x0</text><text x="0" y="82" font-size="12">x1</text>
+    <text x="146" y="42" font-size="12">y</text>
+    <text x="52" y="55" font-size="13" class="muted">AND</text>
+  </svg>
+</div>
+
+<h2>2. Why one neuron is enough: the AND gate is linearly separable</h2>
+<p>Draw the four input rows as points on a plane, with x0 across and x1 up. Three points have output 0 and one point, (1, 1), has output 1. You can separate them with a single straight line. A function with this property is called <b>linearly separable</b>, and a single perceptron can represent any such function.</p>
+<figure>
+  <div class="plate"><svg id="fig-and" width="420" height="330" viewBox="0 0 420 330" role="img" aria-label="Plot of the four AND inputs with a straight line separating the point (1,1) from the other three"></svg></div>
+  <figcaption><b>Figure 1.</b> The line <code>x0 + x1 &minus; 1.5 = 0</code> keeps (1, 1) on one side and the other three points on the other. Filled blue points have output 1, hollow points have output 0.</figcaption>
+</figure>
+<p>You already know the equation of a straight line from school:</p>
+<div class="eq">y = m·x + c</div>
+<p>The perceptron uses the same idea with new names. The slope-like part becomes the <b>weights</b> and the constant becomes the <b>bias</b>. With two inputs, the neuron looks at the sum</p>
+<div class="eq">net = <b>x0·w0</b> + <b>x1·w1</b> + <i>b</i></div>
+<p>and decides with a simple rule, called the step activation:</p>
+<div class="eq">y = 1 if net &gt; 0, otherwise y = 0</div>
+
+<h2>3. The perceptron: simplest form of an ANN</h2>
+<p>The picture below is the whole neuron. Two inputs go in. Each is multiplied by its own weight. The summing unit adds the two products and the bias. The step function turns that sum into a 0 or a 1.</p>
+<figure>
+  <div class="plate">
+  <svg width="640" height="280" viewBox="0 0 640 280" role="img" aria-label="Perceptron diagram: inputs x0 and x1 with weights w0 and w1 feed a summing unit together with bias b, then a step activation gives output y">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="var(--ink)"/></marker></defs>
+    <circle class="node" cx="60" cy="85" r="24"/><text x="60" y="90" text-anchor="middle" font-size="15">x0</text>
+    <circle class="node" cx="60" cy="215" r="24"/><text x="60" y="220" text-anchor="middle" font-size="15">x1</text>
+    <line class="stroke" x1="84" y1="89" x2="288" y2="137" marker-end="url(#ah)"/>
+    <line class="stroke" x1="84" y1="211" x2="288" y2="163" marker-end="url(#ah)"/>
+    <text class="acc" x="170" y="96" font-size="16" font-weight="500" text-anchor="middle">w0</text>
+    <text class="acc" x="170" y="218" font-size="16" font-weight="500" text-anchor="middle">w1</text>
+    <circle class="bnode" cx="320" cy="38" r="20"/><text class="bia" x="320" y="43" text-anchor="middle" font-size="15" font-weight="500">b</text>
+    <line class="stroke" x1="320" y1="58" x2="320" y2="116" marker-end="url(#ah)" style="stroke:var(--bias)"/>
+    <text class="bia" x="332" y="92" font-size="12">bias</text>
+    <circle class="node" cx="320" cy="150" r="32"/><text x="320" y="160" text-anchor="middle" font-size="28">&Sigma;</text>
+    <text class="muted" x="320" y="204" text-anchor="middle" font-size="12">summing unit</text>
+    <line class="stroke" x1="352" y1="150" x2="402" y2="150" marker-end="url(#ah)"/>
+    <text class="muted" x="377" y="140" text-anchor="middle" font-size="12">net</text>
+    <rect class="node" x="404" y="118" width="96" height="64" rx="6"/>
+    <polyline class="stroke" points="420,160 450,160 450,138 484,138" style="stroke:var(--accent);stroke-width:2.4"/>
+    <text class="muted" x="452" y="202" text-anchor="middle" font-size="12">step activation</text>
+    <line class="stroke" x1="500" y1="150" x2="548" y2="150" marker-end="url(#ah)"/>
+    <circle class="node" cx="574" cy="150" r="24"/><text x="574" y="155" text-anchor="middle" font-size="15">y</text>
+  </svg></div>
+  <figcaption><b>Figure 2.</b> One perceptron with two inputs. Blue marks the weights, amber marks the bias. The step block outputs 1 when its input is above 0.</figcaption>
+</figure>
+
+<h2>4. Choosing the weights and the bias for AND</h2>
+<p>Take both weights as 1. Now we only have to find a bias <code>b</code> so that the neuron reproduces the AND column. Start by guessing <code>b = &minus;1.5</code> and test it on every row of the truth table.</p>
+<div class="scroll">
+<table aria-label="Worked table for AND with w0=1, w1=1, b=-1.5">
+  <thead><tr><th>x0</th><th>x1</th><th>x0·w0</th><th>x1·w1</th><th>b</th><th>sum</th><th>sum &gt; 0 ?</th><th>y</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">&minus;1.5</td><td class="num">&minus;1.5</td><td><span class="chip f">False</span></td><td class="num">0</td></tr>
+    <tr><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">&minus;1.5</td><td class="num">&minus;0.5</td><td><span class="chip f">False</span></td><td class="num">0</td></tr>
+    <tr><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">&minus;1.5</td><td class="num">&minus;0.5</td><td><span class="chip f">False</span></td><td class="num">0</td></tr>
+    <tr class="fire"><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">&minus;1.5</td><td class="num">0.5</td><td><span class="chip t">True</span></td><td class="num"><b>1</b></td></tr>
+  </tbody>
+</table>
+</div>
+<p>All four outputs match the AND truth table, so <b>b = &minus;1.5</b> is a common bias for AND. The neuron is now: inputs <code>x0</code>, <code>x1</code>, weights <code>w0 = 1</code>, <code>w1 = 1</code>, bias <code>b = &minus;1.5</code>, and output 1 when the sum is above 0.</p>
+<p>Read the bias as a threshold. A bias of &minus;1.5 means "the weighted inputs must add up to more than 1.5 before the neuron fires". One active input gives 1, which is not enough. Two active inputs give 2, which is enough.</p>
+
+<h2>5. The same neuron in Python</h2>
+<p>Save this as <code>and_gate.py</code> (or <a href="and_gate.py">open the file in this repository</a>) and run <code>python and_gate.py</code>. The function <code>neuron</code> is a McCulloch&ndash;Pitts neuron: weighted sum, bias, step. The function <code>show_table</code> prints the table above and checks it against the target.</p>
+<div class="codebox">
+  <div class="bar"><span>and_gate.py</span><button type="button" data-copy="code-main">Copy</button></div>
+<pre id="code-main">&quot;&quot;&quot;Perceptron as a logic gate: the AND gate (Post 1).&quot;&quot;&quot;
+import itertools
+
+def neuron(x, w, b):
+    &quot;&quot;&quot;Weighted sum + bias, then a step activation.&quot;&quot;&quot;
+    net = sum(xi * wi for xi, wi in zip(x, w)) + b
+    return net, 1 if net &gt; 0 else 0
+
+def show_table(name, target, w, b):
+    print(f&quot;{name} gate   w0={w[0]}  w1={w[1]}  b={b}&quot;)
+    print(&quot; x0  x1 | x0*w0  x1*w1 |     b |   sum | y | target&quot;)
+    print(&quot;-&quot; * 52)
+    ok = True
+    for (x0, x1) in itertools.product([0, 1], repeat=2):
+        net, y = neuron((x0, x1), w, b)
+        t = target[(x0, x1)]
+        ok &amp;= (y == t)
+        print(f&quot;  {x0}   {x1} | {x0*w[0]:5}  {x1*w[1]:5} | {b:5} | {net:5.1f} | {y} |   {t}&quot;)
+    print(&quot;Matches truth table!&quot; if ok else &quot;Does NOT match the truth table.&quot;)
+    return ok
+
+AND = {(0, 0): 0, (0, 1): 0, (1, 0): 0, (1, 1): 1}
+
+if __name__ == &quot;__main__&quot;:
+    show_table(&quot;AND&quot;, AND, w=(1, 1), b=-1.5)
+
+    print(&quot;\nTrying other biases with w0 = w1 = 1:&quot;)
+    for b in (-0.5, -1.0, -1.5, -2.0, -2.5):
+        outs = [neuron(x, (1, 1), b)[1] for x in AND]
+        print(f&quot;  b = {b:4}  -&gt;  outputs {outs}   {&#x27;OK&#x27; if outs == list(AND.values()) else &#x27;no&#x27;}&quot;)</pre>
+</div>
+<div class="lab">Output from running the file</div>
+<pre class="out" id="out-main">AND gate   w0=1  w1=1  b=-1.5
+ x0  x1 | x0*w0  x1*w1 |     b |   sum | y | target
+----------------------------------------------------
+  0   0 |     0      0 |  -1.5 |  -1.5 | 0 |   0
+  0   1 |     0      1 |  -1.5 |  -0.5 | 0 |   0
+  1   0 |     1      0 |  -1.5 |  -0.5 | 0 |   0
+  1   1 |     1      1 |  -1.5 |   0.5 | 1 |   1
+Matches truth table!
+
+Trying other biases with w0 = w1 = 1:
+  b = -0.5  -&gt;  outputs [0, 1, 1, 1]   no
+  b = -1.0  -&gt;  outputs [0, 0, 0, 1]   OK
+  b = -1.5  -&gt;  outputs [0, 0, 0, 1]   OK
+  b = -2.0  -&gt;  outputs [0, 0, 0, 0]   no
+  b = -2.5  -&gt;  outputs [0, 0, 0, 0]   no</pre>
+<p>The first block is the table from section 4, now produced by the program. The second block tries five biases with both weights fixed at 1.</p>
+
+<h3>What the bias trials show</h3>
+<div class="scroll">
+<table aria-label="Bias trials for AND with weights 1 and 1">
+  <thead><tr><th>b</th><th>outputs for rows 00, 01, 10, 11</th><th>AND?</th></tr></thead>
+  <tbody>
+    <tr><td class="num">&minus;0.5</td><td class="num">0 1 1 1</td><td><span class="chip f">no</span></td></tr>
+    <tr><td class="num">&minus;1.0</td><td class="num">0 0 0 1</td><td><span class="chip t">yes</span></td></tr>
+    <tr class="fire"><td class="num">&minus;1.5</td><td class="num">0 0 0 1</td><td><span class="chip t">yes</span></td></tr>
+    <tr><td class="num">&minus;2.0</td><td class="num">0 0 0 0</td><td><span class="chip f">no</span></td></tr>
+    <tr><td class="num">&minus;2.5</td><td class="num">0 0 0 0</td><td><span class="chip f">no</span></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  <p><b>The common bias is a range, not one number.</b> With the rule <code>sum &gt; 0</code>, every b from just above &minus;2 up to &minus;1 works for AND. A bias of &minus;1.5 sits in the middle, so it is safe. A bias of &minus;2.0 fails because the (1, 1) row gives a sum of exactly 0, which is not above 0.</p>
+  <p>Your assignment sheet says the neuron fires when <code>net &ge; 0</code>. That moves the edge case: the sum of exactly 0 now counts as 1. Follow the rule on your sheet when you submit, and check your answers with it.</p>
+</div>
+
+<h2>6. Play with the weights and bias</h2>
+<p>Move the sliders and watch the line and the truth table change. Notice that the weights tilt the line and the bias slides it. Start from the AND settings and break them on purpose. Then try to find settings for the gates in the next section.</p>
+<div class="play">
+  <div class="play-grid">
+    <div>
+      <div class="ctl w"><label for="s-w0">w0</label><input type="range" id="s-w0" min="-2" max="2" step="0.5" value="1"><output id="o-w0">1</output></div>
+      <div class="ctl w"><label for="s-w1">w1</label><input type="range" id="s-w1" min="-2" max="2" step="0.5" value="1"><output id="o-w1">1</output></div>
+      <div class="ctl b"><label for="s-b">b</label><input type="range" id="s-b" min="-3" max="3" step="0.5" value="-1.5"><output id="o-b">-1.5</output></div>
+      <div class="presets"><button type="button" id="reset">Reset to AND (1, 1, &minus;1.5)</button><button type="button" id="zero">Set all to 0</button></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="scroll"><table aria-label="Live truth table"><thead><tr><th>x0</th><th>x1</th><th>sum</th><th>y</th></tr></thead><tbody id="live"></tbody></table></div>
+    </div>
+    <div class="plate" style="padding:.5rem"><svg id="fig-play" width="360" height="300" viewBox="0 0 420 330" role="img" aria-label="Live plot of the decision line for the chosen weights and bias"></svg></div>
+  </div>
+</div>
+
+<div class="try">
+  <h3>Your turn: OR, NOT and XOR</h3>
+  <p>Repeat the AND procedure for three more gates. Use the same method as in section 4.</p>
+  <ol>
+    <li>Write the truth table of the gate.</li>
+    <li>Choose <code>w0</code> and <code>w1</code> and keep them the same for every row. NOT has one input, so it has one weight.</li>
+    <li>Guess a bias. Fill a table like the one in section 4 and compare <code>y</code> with the target on every row.</li>
+    <li>If a row fails, change <code>b</code> and repeat. When all rows match, write down that <code>b</code> as the common bias.</li>
+    <li>If no choice of weights and bias ever works for a gate, say so clearly and explain why. Use the plot in section 2 to reason about it.</li>
+  </ol>
+  <p>You can check your guesses in the playground above, or reuse the program. Replace the target dictionary and the numbers in the last lines:</p>
+  <div class="codebox" style="margin-bottom:0">
+    <div class="bar"><span>try_gate.py</span><button type="button" data-copy="code-try">Copy</button></div>
+<pre id="code-try">from and_gate import show_table   # reuses the function from this post
+
+OR = {(0, 0): 0, (0, 1): 1, (1, 0): 1, (1, 1): 1}
+
+# TODO: choose w and b, run, change b, run again
+show_table("OR", OR, w=(1, 1), b=0)</pre>
+  </div>
+  <details>
+    <summary>Hint for XOR</summary>
+    <p>Plot the four XOR points the way Figure 1 does. Ask yourself whether one straight line can put the two 1s on one side and the two 0s on the other. Then try the sliders for a while to test your answer.</p>
+  </details>
+</div>
+
+<h2>What to remember</h2>
+<ul>
+  <li>A perceptron computes <code>net = x0·w0 + x1·w1 + b</code> and outputs 1 when net is above 0.</li>
+  <li>The weights set the direction of the decision line and the bias moves it.</li>
+  <li>AND, OR and NOT are linearly separable, so one neuron can represent them.</li>
+  <li>Finding the bias by trial works for a small gate. The next post lets the neuron find its own weights, using the perceptron learning rule.</li>
+</ul>
+
+<footer class="post">Exercise reference: Assignment #01 (finding the common bias) and Exercise #02 (McCulloch&ndash;Pitts neuron). Further watching: 3Blue1Brown, <i>But what is a neural network?</i></footer>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  // plot area: x0,x1 from -0.5 to 1.5
+  var L=60,R=390,T=24,B=290,LO=-0.5,HI=1.5;
+  function X(v){return L+(v-LO)/(HI-LO)*(R-L)}
+  function Y(v){return B-(v-LO)/(HI-LO)*(B-T)}
+  function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+  function clip(poly,w0,w1,b){ // keep the part where w0*x+w1*y+b>0
+    var out=[];
+    for(var i=0;i<poly.length;i++){
+      var p=poly[i],q=poly[(i+1)%poly.length];
+      var fp=w0*p[0]+w1*p[1]+b, fq=w0*q[0]+w1*q[1]+b;
+      if(fp>0)out.push(p);
+      if((fp>0)!=(fq>0)){var t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);}
+    }
+    return out;
+  }
+  function draw(svg,w0,w1,b){
+    while(svg.firstChild)svg.removeChild(svg.firstChild);
+    var box=[[LO,LO],[HI,LO],[HI,HI],[LO,HI]];
+    var pos=(w0===0&&w1===0)?(b>0?box:[]):clip(box,w0,w1,b);
+    if(pos.length>2){
+      svg.appendChild(el('polygon',{points:pos.map(function(p){return X(p[0])+','+Y(p[1])}).join(' '),fill:'var(--accent)','fill-opacity':'.12'}));
+    }
+    svg.appendChild(el('rect',{x:L,y:T,width:R-L,height:B-T,fill:'none',stroke:'var(--rule)'}));
+    [0,1].forEach(function(v){
+      svg.appendChild(el('line',{x1:X(v),y1:T,x2:X(v),y2:B,stroke:'var(--rule)','stroke-dasharray':'3 4'}));
+      svg.appendChild(el('line',{x1:L,y1:Y(v),x2:R,y2:Y(v),stroke:'var(--rule)','stroke-dasharray':'3 4'}));
+      svg.appendChild(el('text',{x:X(v),y:B+18,'text-anchor':'middle','font-size':13,'class':'muted'},v));
+      svg.appendChild(el('text',{x:L-10,y:Y(v)+4,'text-anchor':'end','font-size':13,'class':'muted'},v));
+    });
+    svg.appendChild(el('text',{x:(L+R)/2,y:B+38,'text-anchor':'middle','font-size':14},'x0'));
+    svg.appendChild(el('text',{x:16,y:(T+B)/2,'text-anchor':'middle','font-size':14,transform:'rotate(-90 16 '+((T+B)/2)+')'},'x1'));
+    // decision line
+    var pts=[],e=1e-9;
+    if(w1!==0){[LO,HI].forEach(function(x){var y=(-b-w0*x)/w1;if(y>=LO-e&&y<=HI+e)pts.push([x,y])})}
+    if(w0!==0){[LO,HI].forEach(function(y){var x=(-b-w1*y)/w0;if(x>=LO-e&&x<=HI+e)pts.push([x,y])})}
+    if(pts.length>=2){
+      var a=pts[0],c=pts[0],mx=0;
+      for(var i=0;i<pts.length;i++)for(var j=i+1;j<pts.length;j++){var d=Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1]);if(d>mx){mx=d;a=pts[i];c=pts[j]}}
+      svg.appendChild(el('line',{x1:X(a[0]),y1:Y(a[1]),x2:X(c[0]),y2:Y(c[1]),stroke:'var(--bias)','stroke-width':3,'stroke-linecap':'round'}));
+    }
+    // four input points
+    [[0,0],[0,1],[1,0],[1,1]].forEach(function(p){
+      var y=(w0*p[0]+w1*p[1]+b)>0?1:0;
+      svg.appendChild(el('circle',{cx:X(p[0]),cy:Y(p[1]),r:13,fill:y?'var(--accent)':'var(--card)',stroke:'var(--accent)','stroke-width':2.5}));
+      svg.appendChild(el('text',{x:X(p[0]),y:Y(p[1])+5,'text-anchor':'middle','font-size':14,'font-weight':600,fill:y?'var(--card)':'var(--accent)',style:'fill:'+(y?'var(--card)':'var(--accent)')},y));
+    });
+  }
+  // static figure for AND
+  var f1=document.getElementById('fig-and');
+  draw(f1,1,1,-1.5);
+  // annotations for figure 1
+  f1.appendChild(el('text',{x:X(1.02),y:Y(1.38),'font-size':13,'class':'acc'},'y = 1 side'));
+  f1.appendChild(el('text',{x:X(-0.42),y:Y(-0.34),'font-size':13,'class':'muted'},'y = 0 side'));
+  f1.appendChild(el('text',{x:X(0.18),y:Y(1.45),'font-size':13,'class':'bia'},'x0 + x1 − 1.5 = 0'));
+
+  // playground
+  var GATES={AND:[0,0,0,1],OR:[0,1,1,1],NAND:[1,1,1,0],NOR:[1,0,0,0],XOR:[0,1,1,0]};
+  var rows=[[0,0],[0,1],[1,0],[1,1]];
+  var sw0=document.getElementById('s-w0'),sw1=document.getElementById('s-w1'),sb=document.getElementById('s-b');
+  var o0=document.getElementById('o-w0'),o1=document.getElementById('o-w1'),ob=document.getElementById('o-b');
+  var live=document.getElementById('live'),status=document.getElementById('status'),fig=document.getElementById('fig-play');
+  function fmt(v){return String(Math.round(v*10)/10).replace('-','−')}
+  function update(){
+    var w0=parseFloat(sw0.value),w1=parseFloat(sw1.value),b=parseFloat(sb.value);
+    o0.textContent=fmt(w0);o1.textContent=fmt(w1);ob.textContent=fmt(b);
+    var outs=[];live.innerHTML='';
+    rows.forEach(function(r){
+      var net=r[0]*w0+r[1]*w1+b,y=net>0?1:0;outs.push(y);
+      var tr=document.createElement('tr');if(y)tr.className='fire';
+      tr.innerHTML='<td class="num">'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+fmt(net)+'</td><td class="num"><b>'+y+'</b></td>';
+      live.appendChild(tr);
+    });
+    var hit=Object.keys(GATES).filter(function(g){return GATES[g].join()===outs.join()});
+    if(hit.length){status.className='status hit';status.textContent='These settings give the truth table of: '+hit.join(', ')+'.'}
+    else{status.className='status';status.textContent='Outputs '+outs.join(' ')+' (rows 00, 01, 10, 11). No match with AND, OR, NAND, NOR or XOR yet.'}
+    draw(fig,w0,w1,b);
+  }
+  [sw0,sw1,sb].forEach(function(s){s.addEventListener('input',update)});
+  document.getElementById('reset').addEventListener('click',function(){sw0.value=1;sw1.value=1;sb.value=-1.5;update()});
+  document.getElementById('zero').addEventListener('click',function(){sw0.value=0;sw1.value=0;sb.value=0;update()});
+  update();
+
+  // copy buttons
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-copy]'),function(btn){
+    btn.addEventListener('click',function(){
+      var node=document.getElementById(btn.getAttribute('data-copy'));
+      function fallback(){var r=document.createRange();r.selectNodeContents(node);var s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected';}
+      try{navigator.clipboard.writeText(node.textContent).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1500)},fallback)}catch(e){fallback()}
+    });
+  });
+})();
+</script>
+</body>
+</html>

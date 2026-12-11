@@ -36,4 +36,4 @@ and practice tasks to try yourself before the lab session.
 
 ## Author
 
-Dr. V. Radhamani, Assistant Professor (Sl.Gr.), Department of Decision and Computing Sciences, Coimbatore Institute of Technology
+Dr. V. Radhamani, Department of Computing Sciences, Coimbatore Institute of Technology
