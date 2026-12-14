@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning from mistakes: backpropagation by hand</title>
+<meta name="description" content="Computational Intelligence Lab, Post 2: pass the staircase-light (XOR) inputs through a 2-2-1 sigmoid network, measure the error and correct the weights by hand with backpropagation. Includes Python code and a checker for your own numbers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="post">
+  <div class="crumbs"><span>Computational Intelligence Lab</span><span>22MDCEL3</span><span>Week 3</span><span>Post 2</span></div>
+  <h1>Learning from mistakes: backpropagation by hand</h1>
+  <p class="lede">A staircase light with two switches is the XOR problem. One neuron cannot solve it, but a small network with a hidden layer can. We pass one switch combination through the network, measure the mistake and correct the weights, one step at a time.</p>
+  <div class="byline">Prepares you for Assignment #04 and Exercise #05 &middot; Course outcome CO4 &middot; Sigmoid activation, learning rate 0.5</div>
+  <div class="author">
+    <img src="author.jpg" width="72" height="72" alt="Photo of Dr. V. Radhamani">
+    <p><strong>Dr. V. Radhamani</strong>Assistant Professor (Sl.Gr.), Department of Computing - Decision and Computing Sciences, Coimbatore Institute of Technology, Coimbatore 641 014</p>
+  </div>
+</header>
+
+<div class="note">
+  <p><b>How to use this post.</b> The example below uses its own weights and a different switch combination from your assignment sheet. Learn the method here, then repeat it by hand with the numbers on your sheet. The checker in section 6 lets you confirm your answers, but your marks come from showing the working.</p>
+</div>
+
+<h2>1. The staircase light is XOR</h2>
+<p>A light on a staircase has a switch at the bottom and a switch at the top. The light must be ON when exactly one switch is ON. If both are ON or both are OFF, the light is OFF. This is the XOR rule.</p>
+<div class="scroll">
+<table aria-label="XOR truth table for the staircase light">
+  <thead><tr><th>switch 1 (x0)</th><th>switch 2 (x1)</th><th>light (target t)</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr class="fire"><td class="num">0</td><td class="num">1</td><td class="num"><b>1</b></td></tr>
+    <tr class="fire"><td class="num">1</td><td class="num">0</td><td class="num"><b>1</b></td></tr>
+    <tr><td class="num">1</td><td class="num">1</td><td class="num">0</td></tr>
+  </tbody>
+</table>
+</div>
+<p>In Post 1 you saw that one neuron draws one straight line. No single line can put the two ON points on one side and the two OFF points on the other. Two lines can. Each hidden neuron draws one line, and the output neuron says "ON only between the two lines".</p>
+<figure>
+  <div class="plate"><svg width="420" height="330" viewBox="0 0 420 330" role="img" aria-label="XOR points with two straight lines; the two points with output 1 lie between the lines"><polygon points="60.0,90.5 307.5,290.0 390.0,290.0 390.0,223.5 142.5,24.0 60.0,24.0" fill="var(--good)" fill-opacity=".14"/><rect x="60" y="24" width="330" height="266" fill="none" stroke="var(--rule)"/><line x1="142.5" y1="24" x2="142.5" y2="290" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="223.5" x2="390" y2="223.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="142.5" y="308" text-anchor="middle" font-size="13">0</text><text class="muted" x="50" y="227.5" text-anchor="end" font-size="13">0</text><line x1="307.5" y1="24" x2="307.5" y2="290" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="90.5" x2="390" y2="90.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="307.5" y="308" text-anchor="middle" font-size="13">1</text><text class="muted" x="50" y="94.5" text-anchor="end" font-size="13">1</text><text x="225.0" y="328" text-anchor="middle" font-size="14">x0 (switch 1)</text><text x="16" y="157.0" text-anchor="middle" font-size="14" transform="rotate(-90 16 157.0)">x1 (switch 2)</text><line x1="60.0" y1="90.5" x2="307.5" y2="290.0" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><line x1="142.5" y1="24.0" x2="390.0" y2="223.5" stroke="var(--bias)" stroke-width="3" stroke-linecap="round"/><text class="acc" x="68.2" y="119.8" font-size="12" transform="rotate(45 68.2 119.8)">line of h1</text><text class="bia" x="155.7" y="53.3" font-size="12" transform="rotate(45 155.7 53.3)">line of h2</text><text style="fill:var(--good)" x="225.0" y="161.0" text-anchor="middle" font-size="13" font-weight="600">light ON</text><circle cx="142.5" cy="223.5" r="13" fill="var(--card)" stroke="var(--accent)" stroke-width="2.5"/><text x="142.5" y="228.5" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--accent)">0</text><circle cx="142.5" cy="90.5" r="13" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.5"/><text x="142.5" y="95.5" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--card)">1</text><circle cx="307.5" cy="223.5" r="13" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.5"/><text x="307.5" y="228.5" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--card)">1</text><circle cx="307.5" cy="90.5" r="13" fill="var(--card)" stroke="var(--accent)" stroke-width="2.5"/><text x="307.5" y="95.5" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--accent)">0</text></svg></div>
+  <figcaption><b>Figure 1.</b> Two lines solve XOR. The blue line belongs to hidden neuron h1 and the amber line to h2. The light is ON in the green band between them, which contains (0, 1) and (1, 0).</figcaption>
+</figure>
+
+<h2>2. The 2-2-1 network</h2>
+<p>"2-2-1" means 2 inputs, 2 hidden neurons and 1 output neuron. Every connection has a weight, and every neuron except the inputs has a bias. That is 4 + 2 weights, and 2 + 1 biases, so 9 numbers to learn.</p>
+<figure>
+  <div class="plate"><svg width="640" height="350" viewBox="0 0 640 350" role="img" aria-label="2-2-1 network: inputs x0 and x1, hidden neurons h1 and h2, output o, with weight and bias names on every connection"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="var(--ink)"/></marker><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="var(--bias)"/></marker></defs><line class="stroke" x1="94.0" y1="90.0" x2="269.0" y2="90.0" marker-end="url(#ah2)"/><line class="stroke" x1="89.3" y1="245.7" x2="275.1" y2="108.4" marker-end="url(#ah2)"/><line class="stroke" x1="89.3" y1="104.3" x2="275.1" y2="241.6" marker-end="url(#ah2)"/><line class="stroke" x1="94.0" y1="260.0" x2="269.0" y2="260.0" marker-end="url(#ah2)"/><line class="stroke" x1="326.4" y1="99.3" x2="510.8" y2="164.7" marker-end="url(#ah2)"/><line class="stroke" x1="326.4" y1="250.7" x2="510.8" y2="185.3" marker-end="url(#ah2)"/><circle class="node" cx="70" cy="90" r="24"/><text x="70" y="95" text-anchor="middle" font-size="15">x0</text><circle class="node" cx="70" cy="260" r="24"/><text x="70" y="265" text-anchor="middle" font-size="15">x1</text><circle class="node" cx="300" cy="90" r="28"/><text x="300" y="95" text-anchor="middle" font-size="15">h1</text><circle class="node" cx="300" cy="260" r="28"/><text x="300" y="265" text-anchor="middle" font-size="15">h2</text><circle class="node" cx="540" cy="175" r="28"/><text x="540" y="180" text-anchor="middle" font-size="15">o</text><text class="acc" x="185" y="80" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">w10</text><text class="acc" x="150" y="146" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">w20</text><text class="acc" x="150" y="218" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">w11</text><text class="acc" x="185" y="281" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">w21</text><text class="acc" x="432" y="120" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">v1</text><text class="acc" x="432" y="238" text-anchor="middle" font-size="15" font-weight="500" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">v2</text><circle class="bnode" cx="300" cy="24" r="14"/><text class="bia" x="300" y="29" text-anchor="middle" font-size="14" font-weight="500">b1</text><line x1="300" y1="38" x2="300" y2="60" stroke="var(--bias)" stroke-width="1.8" marker-end="url(#ah3)"/><circle class="bnode" cx="300" cy="330" r="14"/><text class="bia" x="300" y="335" text-anchor="middle" font-size="14" font-weight="500">b2</text><line x1="300" y1="316" x2="300" y2="292" stroke="var(--bias)" stroke-width="1.8" marker-end="url(#ah3)"/><circle class="bnode" cx="540" cy="40" r="14"/><text class="bia" x="540" y="45" text-anchor="middle" font-size="14" font-weight="500">c</text><line x1="540" y1="54" x2="540" y2="144" stroke="var(--bias)" stroke-width="1.8" marker-end="url(#ah3)"/><text class="muted" x="70" y="316" text-anchor="middle" font-size="12">inputs</text><text class="muted" x="400" y="320" text-anchor="middle" font-size="12">hidden layer: sigmoid</text><text class="muted" x="540" y="228" text-anchor="middle" font-size="12">output: sigmoid</text></svg></div>
+  <figcaption><b>Figure 2.</b> Draw your own network like this, and write the numbers from your sheet on each connection. Weight <code>wjk</code> goes from input k into hidden neuron j. Weights <code>v1</code> and <code>v2</code> go from the hidden neurons to the output. Amber circles are the biases.</figcaption>
+</figure>
+<p>The values used in this post:</p>
+<div class="scroll">
+<table aria-label="Weights and biases used in the example" style="max-width:26rem">
+  <thead><tr><th class="l">name</th><th>value</th><th class="l">connection</th></tr></thead>
+  <tbody><tr><td class="l">w10</td><td class="num">0.5</td><td class="l">x0 to h1</td></tr><tr><td class="l">w11</td><td class="num">−0.4</td><td class="l">x1 to h1</td></tr><tr><td class="l">b1</td><td class="num">0.1</td><td class="l">bias of h1</td></tr><tr><td class="l">w20</td><td class="num">0.3</td><td class="l">x0 to h2</td></tr><tr><td class="l">w21</td><td class="num">0.8</td><td class="l">x1 to h2</td></tr><tr><td class="l">b2</td><td class="num">−0.2</td><td class="l">bias of h2</td></tr><tr><td class="l">v1</td><td class="num">0.7</td><td class="l">h1 to o</td></tr><tr><td class="l">v2</td><td class="num">−0.5</td><td class="l">h2 to o</td></tr><tr><td class="l">c</td><td class="num">0.2</td><td class="l">bias of o</td></tr></tbody>
+</table>
+</div>
+<p>The switch combination is <code>(x0, x1) = (0, 1)</code>, so the light should be ON and the target is <code>t = 1</code>. The learning rate is <code>&eta; = 0.5</code>.</p>
+
+<h2>3. The sigmoid function</h2>
+<p>Each neuron adds up its weighted inputs and its bias to get z, then squeezes z through the sigmoid function:</p>
+<div class="eq">&sigma;(z) = 1 / (1 + e<sup>&minus;z</sup>)</div>
+<p>A large negative z gives an output near 0, z = 0 gives exactly 0.5, and a large positive z gives an output near 1. Unlike the step function of Post 1, the sigmoid is smooth, so a small change in a weight gives a small change in the output. That smoothness is what makes it possible to correct weights bit by bit.</p>
+
+<h2><span class="stepno">Step 1</span>Forward pass</h2>
+<p>Push the inputs through the network from left to right. Round to four decimal places as you go.</p>
+<div class="scroll">
+<table aria-label="Forward pass">
+  <thead><tr><th class="l">neuron</th><th>weighted sum</th><th>z</th><th>apply</th><th>output</th></tr></thead>
+  <tbody><tr><td class="l">h1</td><td class="num">0.5&times;0 + (−0.4)&times;1 + 0.1</td><td class="num">−0.3000</td><td class="num">&sigma;(−0.3000)</td><td class="num"><b>0.4256</b></td></tr><tr><td class="l">h2</td><td class="num">0.3&times;0 + 0.8&times;1 + (−0.2)</td><td class="num">0.6000</td><td class="num">&sigma;(0.6000)</td><td class="num"><b>0.6457</b></td></tr><tr class="fire"><td class="l">o</td><td class="num">0.7&times;0.4256 + (−0.5)&times;0.6457 + 0.2</td><td class="num">0.1751</td><td class="num">&sigma;(0.1751)</td><td class="num"><b>0.5437</b></td></tr></tbody>
+</table>
+</div>
+<figure>
+  <div class="plate"><svg width="420" height="250" viewBox="0 0 420 250" role="img" aria-label="Sigmoid curve with the three weighted sums of the example marked"><line x1="50" y1="200" x2="380" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="204" text-anchor="end" font-size="12">0</text><line x1="50" y1="110.0" x2="380" y2="110.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="114.0" text-anchor="end" font-size="12">0.5</text><line x1="50" y1="20" x2="380" y2="20" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="24" text-anchor="end" font-size="12">1</text><line x1="50.0" y1="20" x2="50.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="50.0" y="217" text-anchor="middle" font-size="12">-6</text><line x1="132.5" y1="20" x2="132.5" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="132.5" y="217" text-anchor="middle" font-size="12">-3</text><line x1="215.0" y1="20" x2="215.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="215.0" y="217" text-anchor="middle" font-size="12">0</text><line x1="297.5" y1="20" x2="297.5" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="297.5" y="217" text-anchor="middle" font-size="12">3</text><line x1="380.0" y1="20" x2="380.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="380.0" y="217" text-anchor="middle" font-size="12">6</text><polyline points="50.0,199.6 52.7,199.5 55.5,199.5 58.2,199.4 61.0,199.3 63.8,199.3 66.5,199.2 69.2,199.1 72.0,199.0 74.8,198.9 77.5,198.8 80.2,198.7 83.0,198.5 85.8,198.4 88.5,198.2 91.2,198.0 94.0,197.8 96.8,197.6 99.5,197.3 102.2,197.1 105.0,196.8 107.8,196.4 110.5,196.1 113.2,195.7 116.0,195.2 118.8,194.7 121.5,194.2 124.2,193.6 127.0,193.0 129.8,192.2 132.5,191.5 135.2,190.6 138.0,189.7 140.8,188.7 143.5,187.6 146.2,186.3 149.0,185.0 151.8,183.6 154.5,182.0 157.2,180.4 160.0,178.5 162.8,176.6 165.5,174.5 168.2,172.2 171.0,169.8 173.8,167.2 176.5,164.4 179.2,161.5 182.0,158.3 184.8,155.0 187.5,151.6 190.2,148.0 193.0,144.2 195.8,140.3 198.5,136.2 201.2,132.0 204.0,127.8 206.8,123.4 209.5,119.0 212.2,114.5 215.0,110.0 217.8,105.5 220.5,101.0 223.2,96.6 226.0,92.2 228.8,88.0 231.5,83.8 234.2,79.7 237.0,75.8 239.8,72.0 242.5,68.4 245.2,65.0 248.0,61.7 250.7,58.5 253.5,55.6 256.2,52.8 259.0,50.2 261.8,47.8 264.5,45.5 267.2,43.4 270.0,41.5 272.8,39.6 275.5,38.0 278.2,36.4 281.0,35.0 283.8,33.7 286.5,32.4 289.2,31.3 292.0,30.3 294.8,29.4 297.5,28.5 300.2,27.8 303.0,27.0 305.8,26.4 308.5,25.8 311.2,25.3 314.0,24.8 316.7,24.3 319.5,23.9 322.2,23.6 325.0,23.2 327.8,22.9 330.5,22.7 333.2,22.4 336.0,22.2 338.8,22.0 341.5,21.8 344.2,21.6 347.0,21.5 349.8,21.3 352.5,21.2 355.2,21.1 358.0,21.0 360.8,20.9 363.5,20.8 366.2,20.7 369.0,20.7 371.8,20.6 374.5,20.5 377.2,20.5 380.0,20.4" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="215.0" y="238" text-anchor="middle" font-size="13">z (weighted sum)</text><text x="14" y="110.0" text-anchor="middle" font-size="13" transform="rotate(-90 14 110.0)">&#963;(z)</text><line x1="206.8" y1="123.4" x2="200.8" y2="105.2" stroke="var(--muted)" stroke-width="1"/><circle cx="206.8" cy="123.4" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="196.8" y="97.4" text-anchor="end" font-size="12" font-weight="600">h1 = 0.4256</text><line x1="231.5" y1="83.8" x2="238.7" y2="65.6" stroke="var(--muted)" stroke-width="1"/><circle cx="231.5" cy="83.8" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="243.5" y="57.8" text-anchor="start" font-size="12" font-weight="600">h2 = 0.6457</text><line x1="219.8" y1="102.1" x2="219.8" y2="125.9" stroke="var(--muted)" stroke-width="1"/><circle cx="219.8" cy="102.1" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="219.8" y="136.1" text-anchor="middle" font-size="12" font-weight="600">o = 0.5437</text></svg></div>
+  <figcaption><b>Figure 3.</b> The sigmoid curve with the three results of Step 1 marked. The three weighted sums sit close to the middle, where the curve is steepest. The network's output is 0.5437 for a light that should be fully ON.</figcaption>
+</figure>
+
+<h2><span class="stepno">Step 2</span>The error</h2>
+<p>The network produced <code>o = 0.5437</code> but the target is <code>t = 1</code>. The mistake is</p>
+<div class="eqs">
+  <div>t &minus; o = 1 &minus; 0.5437 = <b>0.4563</b></div>
+  <div>E = &frac12; (t &minus; o)&sup2; = &frac12; &times; (0.4563)&sup2; = <b>0.1041</b></div>
+</div>
+<p>The error E is one number that says how wrong the network is. Learning means changing the weights so that E gets smaller. The &frac12; in front is only a convenience: it cancels the 2 that appears when we differentiate.</p>
+
+<h2><span class="stepno">Step 3</span>Backward pass: who is to blame?</h2>
+<p>The brain compares what it did with what it should have done, then corrects the connections that contributed to the mistake. Backpropagation does the same. It first finds a "blame" number, called delta (&delta;), for each neuron, starting at the output and moving backward.</p>
+<div class="eqs">
+  <div>&delta;o = (o &minus; t) &middot; o(1 &minus; o)<span class="why">Output neuron. The factor o(1 &minus; o) is the slope of the sigmoid at the output.</span></div>
+  <div>&delta;j = &delta;o &middot; vj &middot; hj(1 &minus; hj)<span class="why">Hidden neuron j. The blame is passed back through the weight vj, using the OLD value of vj.</span></div>
+  <div>new vj = vj &minus; &eta; &middot; &delta;o &middot; hj &nbsp;&nbsp;&nbsp; new c = c &minus; &eta; &middot; &delta;o<span class="why">Output-layer weights and bias. The input to a weight here is the hidden output hj.</span></div>
+  <div>new wjk = wjk &minus; &eta; &middot; &delta;j &middot; xk &nbsp;&nbsp;&nbsp; new bj = bj &minus; &eta; &middot; &delta;j<span class="why">Hidden-layer weights and biases. The input to a weight here is the switch value xk.</span></div>
+</div>
+<p>Now put the numbers in. Compute all the deltas before you change any weight.</p>
+<div class="scroll">
+<table aria-label="Deltas">
+  <thead><tr><th class="l">delta</th><th>calculation</th><th>value</th></tr></thead>
+  <tbody><tr><td class="l">&delta;o</td><td class="num">(0.5437 &minus; 1) &times; 0.5437 &times; (1 &minus; 0.5437)</td><td class="num"><b>−0.1132</b></td></tr><tr><td class="l">&delta;1</td><td class="num">−0.1132 &times; 0.7 &times; 0.4256 &times; (1 &minus; 0.4256)</td><td class="num"><b>−0.0194</b></td></tr><tr><td class="l">&delta;2</td><td class="num">−0.1132 &times; (−0.5) &times; 0.6457 &times; (1 &minus; 0.6457)</td><td class="num"><b>0.0130</b></td></tr></tbody>
+</table>
+</div>
+<p>Both &delta;o and &delta;1 are negative. A negative delta means "this neuron's output should go up", which is correct because the light should be ON.</p>
+
+<h2><span class="stepno">Step 4</span>Correct the weights and check the new output</h2>
+<p>Your assignment asks for the output-layer weights and one hidden-layer weight. Here we correct <code>v1</code>, <code>v2</code>, the output bias <code>c</code> and the hidden weight <code>w11</code>. Each new value is the old value minus &eta; times its delta times its input.</p>
+<div class="scroll">
+<table aria-label="Weight corrections">
+  <thead><tr><th class="l">weight</th><th>calculation</th><th>old</th><th>new</th></tr></thead>
+  <tbody><tr><td class="l">v1</td><td class="num">0.7 &minus; 0.5 &times; (−0.1132) &times; 0.4256</td><td class="num">0.7</td><td class="num"><b>0.7241</b></td></tr><tr><td class="l">v2</td><td class="num">−0.5 &minus; 0.5 &times; (−0.1132) &times; 0.6457</td><td class="num">−0.5</td><td class="num"><b>−0.4635</b></td></tr><tr><td class="l">c</td><td class="num">0.2 &minus; 0.5 &times; (−0.1132)</td><td class="num">0.2</td><td class="num"><b>0.2566</b></td></tr><tr><td class="l">w11</td><td class="num">−0.4 &minus; 0.5 &times; (−0.0194) &times; 1</td><td class="num">−0.4</td><td class="num"><b>−0.3903</b></td></tr></tbody>
+</table>
+</div>
+<p>Why <code>w11</code> and not <code>w10</code>? The input to <code>w10</code> is x0 = 0, so its correction is &eta; &times; &delta;1 &times; 0 = 0. A weight on an input that is OFF does not change. Run the network again with the new values:</p>
+<div class="scroll">
+<table aria-label="Second forward pass">
+  <thead><tr><th class="l">neuron</th><th>weighted sum</th><th>z</th><th>output</th></tr></thead>
+  <tbody><tr><td class="l">h1</td><td class="num">(−0.3903)&times;1 + 0.5&times;0 + 0.1</td><td class="num">−0.2903</td><td class="num"><b>0.4279</b></td></tr><tr><td class="l">h2</td><td class="num">unchanged</td><td class="num">0.6000</td><td class="num"><b>0.6457</b></td></tr><tr class="fire"><td class="l">o</td><td class="num">0.7241&times;0.4279 + (−0.4635)&times;0.6457 + 0.2566</td><td class="num">0.2672</td><td class="num"><b>0.5664</b></td></tr></tbody>
+</table>
+</div>
+<p>The output moved from 0.5437 to <b>0.5664</b>, and the error fell from 0.1041 to <b>0.0940</b>. One correction is a small step in the right direction. Training repeats this many times.</p>
+<figure>
+  <div class="plate"><svg width="420" height="275" viewBox="0 0 420 275" role="img" aria-label="Error falls from 0.1041 to about 0.01 over 40 repeated corrections"><line x1="62" y1="215.0" x2="390" y2="215.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="54" y="219.0" text-anchor="end" font-size="12">0.00</text><line x1="62" y1="150.0" x2="390" y2="150.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="54" y="154.0" text-anchor="end" font-size="12">0.04</text><line x1="62" y1="84.99999999999997" x2="390" y2="84.99999999999997" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="54" y="88.99999999999997" text-anchor="end" font-size="12">0.08</text><line x1="62" y1="20.0" x2="390" y2="20.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="54" y="24.0" text-anchor="end" font-size="12">0.12</text><line x1="62.0" y1="20" x2="62.0" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="62.0" y="232" text-anchor="middle" font-size="12">0</text><line x1="144.0" y1="20" x2="144.0" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="144.0" y="232" text-anchor="middle" font-size="12">10</text><line x1="226.0" y1="20" x2="226.0" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="226.0" y="232" text-anchor="middle" font-size="12">20</text><line x1="308.0" y1="20" x2="308.0" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="308.0" y="232" text-anchor="middle" font-size="12">30</text><line x1="390.0" y1="20" x2="390.0" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="390.0" y="232" text-anchor="middle" font-size="12">40</text><polyline points="62.0,45.8 70.2,62.8 78.4,77.7 86.6,90.9 94.8,102.4 103.0,112.4 111.2,121.3 119.4,129.0 127.6,135.9 135.8,141.9 144.0,147.3 152.2,152.0 160.4,156.3 168.6,160.1 176.8,163.5 185.0,166.6 193.2,169.4 201.4,171.9 209.6,174.3 217.8,176.4 226.0,178.3 234.2,180.1 242.4,181.7 250.6,183.2 258.8,184.6 267.0,185.9 275.2,187.1 283.4,188.2 291.6,189.2 299.8,190.2 308.0,191.1 316.2,192.0 324.4,192.8 332.6,193.5 340.8,194.2 349.0,194.9 357.2,195.5 365.4,196.1 373.6,196.7 381.8,197.2 390.0,197.7" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="62.0" cy="45.8" r="5" fill="var(--bias)"/><text class="bia" x="72.0" y="37.8" font-size="12" font-weight="600">start 0.1041</text><circle cx="390.0" cy="197.7" r="5" fill="var(--bias)"/><text class="bia" x="386.0" y="177.7" text-anchor="end" font-size="12" font-weight="600">after 40: 0.0106</text><text x="226.0" y="253" text-anchor="middle" font-size="13">number of corrections</text><text x="14" y="117.5" text-anchor="middle" font-size="13" transform="rotate(-90 14 117.5)">error E</text></svg></div>
+  <figcaption><b>Figure 4.</b> The same example corrected 40 times, with all nine weights and biases updated each time. The output rises from 0.5437 to 0.8563 and the error falls steadily.</figcaption>
+</figure>
+
+<h2>5. The same steps in Python</h2>
+<p>Save this as <code>backprop_by_hand.py</code> (or <a href="backprop_by_hand.py">open it in this repository</a>) and run <code>python backprop_by_hand.py</code>. It uses only the <code>math</code> module. The last lines compare the hand formula for <code>&part;E/&part;w11</code> with a numerical estimate, which is a good way to catch a wrong formula.</p>
+<div class="codebox">
+  <div class="bar"><span>backprop_by_hand.py</span><button type="button" data-copy="code-bp">Copy</button></div>
+<pre id="code-bp">&quot;&quot;&quot;Backpropagation by hand: a 2-2-1 network for the staircase light (Post 2).&quot;&quot;&quot;
+import math
+
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+
+# Network: inputs x0, x1 -&gt; hidden h1, h2 -&gt; output o
+W = {&quot;w10&quot;: 0.5, &quot;w11&quot;: -0.4, &quot;b1&quot;: 0.1,    # hidden neuron 1
+     &quot;w20&quot;: 0.3, &quot;w21&quot;: 0.8, &quot;b2&quot;: -0.2,    # hidden neuron 2
+     &quot;v1&quot;: 0.7, &quot;v2&quot;: -0.5, &quot;c&quot;: 0.2}       # output neuron
+x0, x1, target, eta = 0, 1, 1, 0.5          # switch combination (0, 1), light should be ON
+
+
+def forward(W, x0, x1):
+    z1 = W[&quot;w10&quot;] * x0 + W[&quot;w11&quot;] * x1 + W[&quot;b1&quot;]
+    z2 = W[&quot;w20&quot;] * x0 + W[&quot;w21&quot;] * x1 + W[&quot;b2&quot;]
+    h1, h2 = sigmoid(z1), sigmoid(z2)
+    zo = W[&quot;v1&quot;] * h1 + W[&quot;v2&quot;] * h2 + W[&quot;c&quot;]
+    return z1, h1, z2, h2, zo, sigmoid(zo)
+
+
+def error(o, t):
+    return 0.5 * (t - o) ** 2
+
+
+if __name__ == &quot;__main__&quot;:
+    # Step 1: forward pass
+    z1, h1, z2, h2, zo, o = forward(W, x0, x1)
+    print(f&quot;z1 = {z1:.4f}   h1 = {h1:.4f}&quot;)
+    print(f&quot;z2 = {z2:.4f}   h2 = {h2:.4f}&quot;)
+    print(f&quot;zo = {zo:.4f}   o  = {o:.4f}&quot;)
+
+    # Step 2: error
+    E = error(o, target)
+    print(f&quot;\ntarget = {target}   error (t - o) = {target - o:.4f}   E = {E:.4f}&quot;)
+
+    # Step 3: backward pass (deltas use the OLD output weights)
+    delta_o = (o - target) * o * (1 - o)
+    delta_1 = delta_o * W[&quot;v1&quot;] * h1 * (1 - h1)
+    delta_2 = delta_o * W[&quot;v2&quot;] * h2 * (1 - h2)
+    print(f&quot;\ndelta_o = {delta_o:.4f}   delta_1 = {delta_1:.4f}   delta_2 = {delta_2:.4f}&quot;)
+
+    # Step 4: correct the output layer and ONE hidden weight (w11)
+    new = dict(W)
+    new[&quot;v1&quot;] = W[&quot;v1&quot;] - eta * delta_o * h1
+    new[&quot;v2&quot;] = W[&quot;v2&quot;] - eta * delta_o * h2
+    new[&quot;c&quot;] = W[&quot;c&quot;] - eta * delta_o
+    new[&quot;w11&quot;] = W[&quot;w11&quot;] - eta * delta_1 * x1
+    for k in (&quot;v1&quot;, &quot;v2&quot;, &quot;c&quot;, &quot;w11&quot;):
+        print(f&quot;{k}: {W[k]:.4f} -&gt; {new[k]:.4f}&quot;)
+
+    o_new = forward(new, x0, x1)[-1]
+    print(f&quot;\nnew output = {o_new:.4f}   new E = {error(o_new, target):.4f}&quot;)
+
+    # Check the hand formula against a numerical gradient for w11
+    h = 1e-6
+    up, dn = dict(W), dict(W)
+    up[&quot;w11&quot;] += h
+    dn[&quot;w11&quot;] -= h
+    numeric = (error(forward(up, x0, x1)[-1], target) - error(forward(dn, x0, x1)[-1], target)) / (2 * h)
+    print(f&quot;\ndE/dw11  formula = {delta_1 * x1:.6f}   numeric = {numeric:.6f}&quot;)</pre>
+</div>
+<div class="lab">Output from running the file</div>
+<pre class="out" id="out-bp">z1 = -0.3000   h1 = 0.4256
+z2 = 0.6000   h2 = 0.6457
+zo = 0.1751   o  = 0.5437
+
+target = 1   error (t - o) = 0.4563   E = 0.1041
+
+delta_o = -0.1132   delta_1 = -0.0194   delta_2 = 0.0130
+v1: 0.7000 -&gt; 0.7241
+v2: -0.5000 -&gt; -0.4635
+c: 0.2000 -&gt; 0.2566
+w11: -0.4000 -&gt; -0.3903
+
+new output = 0.5664   new E = 0.0940
+
+dE/dw11  formula = -0.019374   numeric = -0.019374</pre>
+
+<h2>6. Check your own numbers</h2>
+<p>Type the weights, biases and switch values from your assignment sheet. The checker shows every step so you can compare it with your hand working. The boxes start with the values used in this post.</p>
+<div class="calc">
+  <h4>Weights and biases</h4>
+  <div class="cgrid" id="c-w">
+    <div><label for="c-w10">w10</label><input type="number" id="c-w10" step="any" value="0.5"></div>
+    <div><label for="c-w11">w11</label><input type="number" id="c-w11" step="any" value="-0.4"></div>
+    <div><label for="c-b1">b1</label><input type="number" id="c-b1" step="any" value="0.1"></div>
+    <div><label for="c-w20">w20</label><input type="number" id="c-w20" step="any" value="0.3"></div>
+    <div><label for="c-w21">w21</label><input type="number" id="c-w21" step="any" value="0.8"></div>
+    <div><label for="c-b2">b2</label><input type="number" id="c-b2" step="any" value="-0.2"></div>
+    <div><label for="c-v1">v1</label><input type="number" id="c-v1" step="any" value="0.7"></div>
+    <div><label for="c-v2">v2</label><input type="number" id="c-v2" step="any" value="-0.5"></div>
+    <div><label for="c-c">c</label><input type="number" id="c-c" step="any" value="0.2"></div>
+  </div>
+  <h4 style="margin-top:1rem">Input, target and learning rate</h4>
+  <div class="cgrid">
+    <div><label for="c-x0">x0</label><input type="number" id="c-x0" step="any" value="0"></div>
+    <div><label for="c-x1">x1</label><input type="number" id="c-x1" step="any" value="1"></div>
+    <div><label for="c-t">target t</label><input type="number" id="c-t" step="any" value="1"></div>
+    <div><label for="c-eta">rate &eta;</label><input type="number" id="c-eta" step="any" value="0.5"></div>
+    <div><label for="c-pick">hidden weight to correct</label>
+      <select id="c-pick"><option value="w10">w10</option><option value="w11" selected>w11</option><option value="w20">w20</option><option value="w21">w21</option></select></div>
+  </div>
+  <div class="res" id="c-out" aria-live="polite"></div>
+</div>
+
+<h2>7. Common mistakes</h2>
+<ul class="tips">
+  <li><b>Using a new weight too early.</b> Work out &delta;1 and &delta;2 with the old <code>v1</code> and <code>v2</code>. Change the weights only after all deltas are done.</li>
+  <li><b>Forgetting the sigmoid slope.</b> Every delta contains o(1 &minus; o) or h(1 &minus; h). Without it the numbers are too big.</li>
+  <li><b>Wrong sign.</b> The correction is <code>new = old &minus; &eta; &times; (delta &times; input)</code>. It is a minus.</li>
+  <li><b>Mixing up the inputs.</b> Output-layer weights are multiplied by the hidden outputs h. Hidden-layer weights are multiplied by the switch values x.</li>
+  <li><b>Rounding too early.</b> Keep at least four decimal places until the final answer.</li>
+  <li><b>Different loss formula.</b> This post uses E = &frac12;(t &minus; o)&sup2;. If your lecture notes use another form of the error, follow your notes. The method is the same, but the delta can differ by a constant factor.</li>
+</ul>
+
+<div class="try">
+  <h3>Your turn: the assignment sheet</h3>
+  <ol>
+    <li>Draw the 2-2-1 network like Figure 2 and write the weights and biases from your sheet on it.</li>
+    <li>Pass the switch combination (1, 0) through the network with the sigmoid function and write the output.</li>
+    <li>Find the error against the target.</li>
+    <li>Work out &delta;o and &delta;1 and correct the output-layer weights and one hidden-layer weight with &eta; = 0.5.</li>
+    <li>Pass the input through again and show the new output. It should be closer to the target.</li>
+  </ol>
+  <p>Marks are given for the network diagram, the forward pass and error, and the weight correction, so show each step. Then use the checker in section 6 to confirm your numbers.</p>
+</div>
+
+<h2>What to remember</h2>
+<ul>
+  <li>XOR needs a hidden layer because no single straight line separates its outputs.</li>
+  <li>The forward pass gives the output and the error. The backward pass gives each neuron its share of the blame.</li>
+  <li>Every correction has the form <code>new = old &minus; &eta; &times; delta &times; input</code>.</li>
+  <li>Repeating the correction many times is training. In Exercise #05 you will code this loop and train on all four XOR rows.</li>
+</ul>
+
+<nav class="pager"><a href="post-01-and-gate.html">&larr; Post 1: Your first neuron</a><a href="index.html">All posts</a></nav>
+<footer class="post">Exercise reference: Assignment #04 (a staircase light) and Exercise #05 (multilayer perceptron with backpropagation). Further watching: 3Blue1Brown, <i>Backpropagation, intuitively</i> and <i>Backpropagation calculus</i>.</footer>
+</div>
+
+<script>
+(function(){
+  function sg(z){return 1/(1+Math.exp(-z))}
+  function g(id){return parseFloat(document.getElementById(id).value)}
+  function f4(v){return (Math.abs(v)<0.00005?0:v).toFixed(4).replace('-','−')}
+  var NAMES=['w10','w11','b1','w20','w21','b2','v1','v2','c'];
+  function fwd(P,x0,x1){
+    var z1=P.w10*x0+P.w11*x1+P.b1,z2=P.w20*x0+P.w21*x1+P.b2,h1=sg(z1),h2=sg(z2);
+    var zo=P.v1*h1+P.v2*h2+P.c,o=sg(zo);
+    return {z1:z1,z2:z2,h1:h1,h2:h2,zo:zo,o:o};
+  }
+  function run(){
+    var P={};NAMES.forEach(function(n){P[n]=g('c-'+n)});
+    var x0=g('c-x0'),x1=g('c-x1'),t=g('c-t'),eta=g('c-eta'),pick=document.getElementById('c-pick').value;
+    var out=document.getElementById('c-out');
+    var all=NAMES.concat(['x0','x1','t','eta']).map(function(n){return g('c-'+n)});
+    if(all.some(function(v){return !isFinite(v)})){out.innerHTML='<p class="err">Fill in every box with a number.</p>';return}
+    var F=fwd(P,x0,x1),E=0.5*(t-F.o)*(t-F.o);
+    var dO=(F.o-t)*F.o*(1-F.o),d1=dO*P.v1*F.h1*(1-F.h1),d2=dO*P.v2*F.h2*(1-F.h2);
+    var G={v1:dO*F.h1,v2:dO*F.h2,c:dO,w10:d1*x0,w11:d1*x1,b1:d1,w20:d2*x0,w21:d2*x1,b2:d2};
+    var A={},Q={};NAMES.forEach(function(n){A[n]=P[n]-eta*G[n];Q[n]=P[n]});
+    ['v1','v2','c',pick].forEach(function(n){Q[n]=A[n]});
+    var FA=fwd(A,x0,x1),FQ=fwd(Q,x0,x1);
+    var EA=0.5*(t-FA.o)*(t-FA.o),EQ=0.5*(t-FQ.o)*(t-FQ.o);
+    var h='<div class="scroll"><table><thead><tr><th class="l">Step 1 and 2</th><th>value</th></tr></thead><tbody>'+
+      [['z1',F.z1],['h1',F.h1],['z2',F.z2],['h2',F.h2],['zo',F.zo],['output o',F.o],['error t − o',t-F.o],['E = ½(t − o)²',E]].map(function(r){return '<tr><td class="l">'+r[0]+'</td><td class="num">'+f4(r[1])+'</td></tr>'}).join('')+
+      '</tbody></table></div>';
+    h+='<div class="scroll"><table><thead><tr><th class="l">Step 3 and 4</th><th>gradient (delta × input)</th><th>old</th><th>new</th></tr></thead><tbody>'+
+      '<tr><td class="l">δo</td><td class="num">'+f4(dO)+'</td><td></td><td></td></tr><tr><td class="l">δ1</td><td class="num">'+f4(d1)+'</td><td></td><td></td></tr><tr><td class="l">δ2</td><td class="num">'+f4(d2)+'</td><td></td><td></td></tr>'+
+      NAMES.map(function(n){return '<tr><td class="l">'+n+'</td><td class="num">'+f4(G[n])+'</td><td class="num">'+f4(P[n])+'</td><td class="num"><b>'+f4(A[n])+'</b></td></tr>'}).join('')+
+      '</tbody></table></div>';
+    h+='<div class="scroll"><table><thead><tr><th class="l">Output after correcting</th><th>new output</th><th>new E</th></tr></thead><tbody>'+
+      '<tr><td class="l">v1, v2, c and '+pick+' only (as in the assignment)</td><td class="num"><b>'+f4(FQ.o)+'</b></td><td class="num">'+f4(EQ)+'</td></tr>'+
+      '<tr><td class="l">all nine weights and biases</td><td class="num"><b>'+f4(FA.o)+'</b></td><td class="num">'+f4(EA)+'</td></tr></tbody></table></div>';
+    out.innerHTML=h;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.calc input,.calc select'),function(e){e.addEventListener('input',run);e.addEventListener('change',run)});
+  run();
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-copy]'),function(btn){
+    btn.addEventListener('click',function(){
+      var node=document.getElementById(btn.getAttribute('data-copy'));
+      function fallback(){var r=document.createRange();r.selectNodeContents(node);var s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected';}
+      try{navigator.clipboard.writeText(node.textContent).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1500)},fallback)}catch(e){fallback()}
+    });
+  });
+})();
+</script>
+<script data-goatcounter="https://ci-practice.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
