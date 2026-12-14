@@ -1,4 +1,4 @@
-"""Backpropagation by hand: a 2-2-1 network for the staircase light (Post 2)."""
+"""Backpropagation by hand: a 2-2-1 network for the staircase light (Post 3)."""
 import math
 
 
