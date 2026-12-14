@@ -25,6 +25,16 @@
   <p><b>How to use this post.</b> The example below uses its own weights and a different switch combination from your assignment sheet. Learn the method here, then repeat it by hand with the numbers on your sheet. The checker in section 6 lets you confirm your answers, but your marks come from showing the working.</p>
 </div>
 
+<h2>The idea in one minute</h2>
+<p>In Post 1, one neuron drew one straight line. XOR needs more than one line, so we use a small team of three neurons: two <b>assistants</b> (h1 and h2) that look at the switches, and a <b>manager</b> (o) that listens to the two assistants and gives the final answer.</p>
+<p>The team has 9 numbers: 6 weights and 3 biases. Think of them as 9 knobs. If the knobs are set badly, the answer is wrong. <b>Learning means turning the knobs a little, in the right direction, so that the answer gets better.</b> This post shows one turn of the knobs, in four steps:</p>
+<ol>
+  <li><b>Forward pass:</b> feed the switches in and calculate the answer.</li>
+  <li><b>Error:</b> compare the answer with what it should be.</li>
+  <li><b>Blame:</b> work out how much each neuron is responsible for the mistake.</li>
+  <li><b>Correction:</b> turn each knob a little, in proportion to its blame.</li>
+</ol>
+
 <h2>1. The staircase light is XOR</h2>
 <p>A light on a staircase has a switch at the bottom and a switch at the top. The light must be ON when exactly one switch is ON. If both are ON or both are OFF, the light is OFF. This is the XOR rule.</p>
 <div class="scroll">
@@ -57,6 +67,7 @@
   <tbody><tr><td class="l">w10</td><td class="num">0.5</td><td class="l">x0 to h1</td></tr><tr><td class="l">w11</td><td class="num">−0.4</td><td class="l">x1 to h1</td></tr><tr><td class="l">b1</td><td class="num">0.1</td><td class="l">bias of h1</td></tr><tr><td class="l">w20</td><td class="num">0.3</td><td class="l">x0 to h2</td></tr><tr><td class="l">w21</td><td class="num">0.8</td><td class="l">x1 to h2</td></tr><tr><td class="l">b2</td><td class="num">−0.2</td><td class="l">bias of h2</td></tr><tr><td class="l">v1</td><td class="num">0.7</td><td class="l">h1 to o</td></tr><tr><td class="l">v2</td><td class="num">−0.5</td><td class="l">h2 to o</td></tr><tr><td class="l">c</td><td class="num">0.2</td><td class="l">bias of o</td></tr></tbody>
 </table>
 </div>
+<p><b>Where do these numbers come from?</b> They are the <em>starting values</em>, and nothing here is calculated or random. In real training the starting weights are usually small random numbers, and learning then adjusts them. In your assignment the faculty gives you the starting values on the sheet. I chose simple values here so that the arithmetic is easy to follow. With the same starting values, everyone gets the same answers.</p>
 <p>The switch combination is <code>(x0, x1) = (0, 1)</code>, so the light should be ON and the target is <code>t = 1</code>. The learning rate is <code>&eta; = 0.5</code>.</p>
 
 <h2>3. The sigmoid function</h2>
@@ -72,6 +83,16 @@
   <tbody><tr><td class="l">h1</td><td class="num">0.5&times;0 + (−0.4)&times;1 + 0.1</td><td class="num">−0.3000</td><td class="num">&sigma;(−0.3000)</td><td class="num"><b>0.4256</b></td></tr><tr><td class="l">h2</td><td class="num">0.3&times;0 + 0.8&times;1 + (−0.2)</td><td class="num">0.6000</td><td class="num">&sigma;(0.6000)</td><td class="num"><b>0.6457</b></td></tr><tr class="fire"><td class="l">o</td><td class="num">0.7&times;0.4256 + (−0.5)&times;0.6457 + 0.2</td><td class="num">0.1751</td><td class="num">&sigma;(0.1751)</td><td class="num"><b>0.5437</b></td></tr></tbody>
 </table>
 </div>
+<p><b>How each row is calculated.</b> Every neuron does two small jobs. Job A is the weighted sum from Post 1. Job B is new: put that sum through the sigmoid. With x0 = 0 and x1 = 1:</p>
+<div class="eqs">
+  <div>h1, Job A: z1 = 0.5&times;0 + (&minus;0.4)&times;1 + 0.1 = &minus;0.3</div>
+  <div>h1, Job B: h1 = &sigma;(&minus;0.3) = 1 / (1 + e<sup>0.3</sup>) = 1 / (1 + 1.3499) = 1 / 2.3499 = <b>0.4256</b></div>
+  <div>h2, Job A: z2 = 0.3&times;0 + 0.8&times;1 + (&minus;0.2) = 0.6</div>
+  <div>h2, Job B: h2 = &sigma;(0.6) = 1 / (1 + e<sup>&minus;0.6</sup>) = 1 / (1 + 0.5488) = 1 / 1.5488 = <b>0.6457</b></div>
+  <div>o, Job A: zo = 0.7&times;0.4256 + (&minus;0.5)&times;0.6457 + 0.2 = 0.2979 &minus; 0.3229 + 0.2 = 0.1751<span class="why">The manager uses h1 and h2 as its inputs, in the same way that h1 and h2 used x0 and x1.</span></div>
+  <div>o, Job B: o = &sigma;(0.1751) = 1 / (1 + e<sup>&minus;0.1751</sup>) = 1 / (1 + 0.8394) = <b>0.5437</b></div>
+</div>
+<p><b>Calculator tip.</b> For e<sup>0.3</sup>, use the <code>e&#739;</code> key of your scientific calculator (on many calculators this is SHIFT then <code>ln</code>) and enter 0.3. Then add 1, and take 1 divided by the result. Check your calculator on a known case: &sigma;(0) must give exactly 0.5.</p>
 <figure>
   <div class="plate"><svg width="420" height="250" viewBox="0 0 420 250" role="img" aria-label="Sigmoid curve with the three weighted sums of the example marked"><line x1="50" y1="200" x2="380" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="204" text-anchor="end" font-size="12">0</text><line x1="50" y1="110.0" x2="380" y2="110.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="114.0" text-anchor="end" font-size="12">0.5</text><line x1="50" y1="20" x2="380" y2="20" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="42" y="24" text-anchor="end" font-size="12">1</text><line x1="50.0" y1="20" x2="50.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="50.0" y="217" text-anchor="middle" font-size="12">-6</text><line x1="132.5" y1="20" x2="132.5" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="132.5" y="217" text-anchor="middle" font-size="12">-3</text><line x1="215.0" y1="20" x2="215.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="215.0" y="217" text-anchor="middle" font-size="12">0</text><line x1="297.5" y1="20" x2="297.5" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="297.5" y="217" text-anchor="middle" font-size="12">3</text><line x1="380.0" y1="20" x2="380.0" y2="200" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="380.0" y="217" text-anchor="middle" font-size="12">6</text><polyline points="50.0,199.6 52.7,199.5 55.5,199.5 58.2,199.4 61.0,199.3 63.8,199.3 66.5,199.2 69.2,199.1 72.0,199.0 74.8,198.9 77.5,198.8 80.2,198.7 83.0,198.5 85.8,198.4 88.5,198.2 91.2,198.0 94.0,197.8 96.8,197.6 99.5,197.3 102.2,197.1 105.0,196.8 107.8,196.4 110.5,196.1 113.2,195.7 116.0,195.2 118.8,194.7 121.5,194.2 124.2,193.6 127.0,193.0 129.8,192.2 132.5,191.5 135.2,190.6 138.0,189.7 140.8,188.7 143.5,187.6 146.2,186.3 149.0,185.0 151.8,183.6 154.5,182.0 157.2,180.4 160.0,178.5 162.8,176.6 165.5,174.5 168.2,172.2 171.0,169.8 173.8,167.2 176.5,164.4 179.2,161.5 182.0,158.3 184.8,155.0 187.5,151.6 190.2,148.0 193.0,144.2 195.8,140.3 198.5,136.2 201.2,132.0 204.0,127.8 206.8,123.4 209.5,119.0 212.2,114.5 215.0,110.0 217.8,105.5 220.5,101.0 223.2,96.6 226.0,92.2 228.8,88.0 231.5,83.8 234.2,79.7 237.0,75.8 239.8,72.0 242.5,68.4 245.2,65.0 248.0,61.7 250.7,58.5 253.5,55.6 256.2,52.8 259.0,50.2 261.8,47.8 264.5,45.5 267.2,43.4 270.0,41.5 272.8,39.6 275.5,38.0 278.2,36.4 281.0,35.0 283.8,33.7 286.5,32.4 289.2,31.3 292.0,30.3 294.8,29.4 297.5,28.5 300.2,27.8 303.0,27.0 305.8,26.4 308.5,25.8 311.2,25.3 314.0,24.8 316.7,24.3 319.5,23.9 322.2,23.6 325.0,23.2 327.8,22.9 330.5,22.7 333.2,22.4 336.0,22.2 338.8,22.0 341.5,21.8 344.2,21.6 347.0,21.5 349.8,21.3 352.5,21.2 355.2,21.1 358.0,21.0 360.8,20.9 363.5,20.8 366.2,20.7 369.0,20.7 371.8,20.6 374.5,20.5 377.2,20.5 380.0,20.4" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="215.0" y="238" text-anchor="middle" font-size="13">z (weighted sum)</text><text x="14" y="110.0" text-anchor="middle" font-size="13" transform="rotate(-90 14 110.0)">&#963;(z)</text><line x1="206.8" y1="123.4" x2="200.8" y2="105.2" stroke="var(--muted)" stroke-width="1"/><circle cx="206.8" cy="123.4" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="196.8" y="97.4" text-anchor="end" font-size="12" font-weight="600">h1 = 0.4256</text><line x1="231.5" y1="83.8" x2="238.7" y2="65.6" stroke="var(--muted)" stroke-width="1"/><circle cx="231.5" cy="83.8" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="243.5" y="57.8" text-anchor="start" font-size="12" font-weight="600">h2 = 0.6457</text><line x1="219.8" y1="102.1" x2="219.8" y2="125.9" stroke="var(--muted)" stroke-width="1"/><circle cx="219.8" cy="102.1" r="5" fill="var(--bias)" stroke="var(--card)" stroke-width="1.5"/><text class="bia" x="219.8" y="136.1" text-anchor="middle" font-size="12" font-weight="600">o = 0.5437</text></svg></div>
   <figcaption><b>Figure 3.</b> The sigmoid curve with the three results of Step 1 marked. The three weighted sums sit close to the middle, where the curve is steepest. The network's output is 0.5437 for a light that should be fully ON.</figcaption>
@@ -93,12 +114,25 @@
   <div>new vj = vj &minus; &eta; &middot; &delta;o &middot; hj &nbsp;&nbsp;&nbsp; new c = c &minus; &eta; &middot; &delta;o<span class="why">Output-layer weights and bias. The input to a weight here is the hidden output hj.</span></div>
   <div>new wjk = wjk &minus; &eta; &middot; &delta;j &middot; xk &nbsp;&nbsp;&nbsp; new bj = bj &minus; &eta; &middot; &delta;j<span class="why">Hidden-layer weights and biases. The input to a weight here is the switch value xk.</span></div>
 </div>
+<p>Think of the team. The manager gave a wrong answer, so the manager is blamed first. The manager then passes part of the blame back to each assistant. An assistant gets more blame if its link to the manager is strong, and if a small change in its output really changes the answer. The delta (&delta;) is that blame, written as a number. It is calculated from the formulas above, so it is not random.</p>
 <p>Now put the numbers in. Compute all the deltas before you change any weight.</p>
 <div class="scroll">
 <table aria-label="Deltas">
   <thead><tr><th class="l">delta</th><th>calculation</th><th>value</th></tr></thead>
   <tbody><tr><td class="l">&delta;o</td><td class="num">(0.5437 &minus; 1) &times; 0.5437 &times; (1 &minus; 0.5437)</td><td class="num"><b>−0.1132</b></td></tr><tr><td class="l">&delta;1</td><td class="num">−0.1132 &times; 0.7 &times; 0.4256 &times; (1 &minus; 0.4256)</td><td class="num"><b>−0.0194</b></td></tr><tr><td class="l">&delta;2</td><td class="num">−0.1132 &times; (−0.5) &times; 0.6457 &times; (1 &minus; 0.6457)</td><td class="num"><b>0.0130</b></td></tr></tbody>
 </table>
+</div>
+<p><b>&delta;o, one part at a time.</b></p>
+<div class="eqs">
+  <div>(o &minus; t) = 0.5437 &minus; 1 = &minus;0.4563<span class="why">How far the output is from the target, with a sign. Negative means the output is too low.</span></div>
+  <div>o(1 &minus; o) = 0.5437 &times; 0.4563 = 0.2481<span class="why">The slope of the sigmoid at the output. A steep slope means a small change makes a big difference, so the blame is larger.</span></div>
+  <div>&delta;o = &minus;0.4563 &times; 0.2481 = <b>&minus;0.1132</b></div>
+</div>
+<p><b>&delta;1, one part at a time.</b> The manager's blame is passed back to h1.</p>
+<div class="eqs">
+  <div>&delta;o = &minus;0.1132<span class="why">The blame that arrives from the manager.</span></div>
+  <div>&times; v1 = &minus;0.1132 &times; 0.7 = &minus;0.0792<span class="why">The link from h1 to the manager. A stronger link means h1 had more influence on the answer, so it gets more of the blame.</span></div>
+  <div>&times; h1(1 &minus; h1) = &minus;0.0792 &times; (0.4256 &times; 0.5744) = &minus;0.0792 &times; 0.2445 = <b>&minus;0.0194</b><span class="why">The slope of the sigmoid at h1.</span></div>
 </div>
 <p>Both &delta;o and &delta;1 are negative. A negative delta means "this neuron's output should go up", which is correct because the light should be ON.</p>
 
@@ -110,6 +144,16 @@
   <tbody><tr><td class="l">v1</td><td class="num">0.7 &minus; 0.5 &times; (−0.1132) &times; 0.4256</td><td class="num">0.7</td><td class="num"><b>0.7241</b></td></tr><tr><td class="l">v2</td><td class="num">−0.5 &minus; 0.5 &times; (−0.1132) &times; 0.6457</td><td class="num">−0.5</td><td class="num"><b>−0.4635</b></td></tr><tr><td class="l">c</td><td class="num">0.2 &minus; 0.5 &times; (−0.1132)</td><td class="num">0.2</td><td class="num"><b>0.2566</b></td></tr><tr><td class="l">w11</td><td class="num">−0.4 &minus; 0.5 &times; (−0.0194) &times; 1</td><td class="num">−0.4</td><td class="num"><b>−0.3903</b></td></tr></tbody>
 </table>
 </div>
+<p><b>Two of the corrections in detail.</b> Each follows the rule <code>new = old &minus; &eta; &times; delta &times; input</code>.</p>
+<div class="eqs">
+  <div>v1: delta &times; input = &delta;o &times; h1 = &minus;0.1132 &times; 0.4256 = &minus;0.0482<span class="why">For an output-layer weight, the input is the hidden output h1.</span></div>
+  <div>&eta; &times; that = 0.5 &times; (&minus;0.0482) = &minus;0.0241</div>
+  <div>new v1 = 0.7 &minus; (&minus;0.0241) = 0.7 + 0.0241 = <b>0.7241</b></div>
+  <div>w11: delta &times; input = &delta;1 &times; x1 = &minus;0.0194 &times; 1 = &minus;0.0194<span class="why">For a hidden-layer weight, the input is the switch value x1.</span></div>
+  <div>&eta; &times; that = 0.5 &times; (&minus;0.0194) = &minus;0.0097</div>
+  <div>new w11 = &minus;0.4 &minus; (&minus;0.0097) = &minus;0.4 + 0.0097 = <b>&minus;0.3903</b></div>
+</div>
+<p>Notice the double minus: subtracting a negative number makes the weight bigger. That is the right direction. A bigger <code>w11</code> makes h1 a little bigger, and a bigger h1 pushes the output up because <code>v1</code> is positive. The output needs to go up, because the light should be ON.</p>
 <p>Why <code>w11</code> and not <code>w10</code>? The input to <code>w10</code> is x0 = 0, so its correction is &eta; &times; &delta;1 &times; 0 = 0. A weight on an input that is OFF does not change. Run the network again with the new values:</p>
 <div class="scroll">
 <table aria-label="Second forward pass">
