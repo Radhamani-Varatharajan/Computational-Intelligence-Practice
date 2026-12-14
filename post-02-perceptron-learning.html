@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a neuron: the perceptron learning rule</title>
+<meta name="description" content="Computational Intelligence Lab, Post 2 (Exercise #03): the perceptron learning rule, epochs to learn AND, OR, NAND and NOR, why XOR never converges, and separable versus non-separable data. Includes Python code and a trainer you can try.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="post">
+  <div class="crumbs"><span>Computational Intelligence Lab</span><span>22MDCEL3</span><span>Exercise #03</span><span>Post 2</span></div>
+  <h1>Teaching a neuron: the perceptron learning rule</h1>
+  <p class="lede">In Post 1 you chose the weights of the AND gate yourself. Now the neuron finds its own weights by trying, checking and nudging. You will also see where this method fails: the XOR gate, and any data that no straight line can split.</p>
+  <div class="byline">Prepares you for Exercise #03: Perceptron Learning Rule and Linear Separability &middot; Course outcome CO4</div>
+  <div class="author">
+    <img src="author.jpg" width="72" height="72" alt="Photo of Dr. V. Radhamani">
+    <p><strong>Dr. V. Radhamani</strong>Assistant Professor (Sl.Gr.), Department of Computing - Decision and Computing Sciences, Coimbatore Institute of Technology, Coimbatore 641 014</p>
+  </div>
+</header>
+
+<div class="note">
+  <p><b>How to use this post.</b> Read sections 1 to 3 first and do the AND example by hand. Then run the code in section 4: it produces every table and plot that Exercise #03 asks for. Your own random numbers and datasets will differ from mine, so your epoch counts will differ too. That is expected. Submit your own results, not mine.</p>
+</div>
+
+<h2>1. The idea in one minute</h2>
+<p>Imagine learning to throw darts. You throw, see how far you missed and in which direction, and correct your aim a little. You do not recalculate everything from the start. The perceptron learns in the same way:</p>
+<ol>
+  <li><b>Guess:</b> take one training example and compute the neuron's output.</li>
+  <li><b>Check:</b> compare it with the correct answer.</li>
+  <li><b>Nudge:</b> if it was wrong, move the weights and the bias a little towards the correct answer. If it was right, change nothing.</li>
+</ol>
+<p>One pass through all the examples is called an <b>epoch</b>. We repeat epochs until a whole epoch passes with no mistakes. The training starts from small <b>random</b> weights, and a <b>learning rate</b> &eta; decides how big each nudge is.</p>
+
+<h2>2. The learning rule</h2>
+<p>The neuron is the same as in Post 1. It adds up the weighted inputs and the bias, then applies the step function:</p>
+<div class="eqs">
+  <div>net = w0&middot;x0 + w1&middot;x1 + b<span class="why">The weighted sum, as in Post 1.</span></div>
+  <div>y = 1 if net &gt; 0, otherwise y = 0<span class="why">The step activation. Post 1 uses the same rule.</span></div>
+  <div>error = t &minus; y<span class="why">t is the target (the correct output) and y is what the neuron gave. The error can only be 0, +1 or &minus;1.</span></div>
+  <div>w0 &larr; w0 + &eta; &middot; error &middot; x0<br>w1 &larr; w1 + &eta; &middot; error &middot; x1<br>b &nbsp; &larr; b &nbsp; + &eta; &middot; error<span class="why">The learning rule. The bias is treated as a weight whose input is always 1.</span></div>
+</div>
+<p>There are only three cases, and each one is easy to understand:</p>
+<div class="scroll">
+<table aria-label="The three cases of the learning rule" style="max-width:44rem">
+  <thead><tr><th class="l">case</th><th>error</th><th class="l">what happens</th><th class="l">why</th></tr></thead>
+  <tbody>
+    <tr><td class="l">y = t (correct)</td><td class="num">0</td><td class="l">nothing changes</td><td class="l">No mistake, nothing to correct.</td></tr>
+    <tr class="fire"><td class="l">y = 0 but t = 1</td><td class="num">+1</td><td class="l">weights on active inputs go up, bias goes up</td><td class="l">The sum was too small, so raise it.</td></tr>
+    <tr class="fire"><td class="l">y = 1 but t = 0</td><td class="num">&minus;1</td><td class="l">weights on active inputs go down, bias goes down</td><td class="l">The sum was too big, so lower it.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>An input that is 0 changes nothing, because the change is &eta; &times; error &times; x and x = 0. Only the inputs that were ON take part in the correction. The bias is always corrected, because its input is always 1.</p>
+
+<h2>3. Worked example: learning AND by hand</h2>
+<p>Start from the values <code>w0 = 0.3</code>, <code>w1 = &minus;0.2</code>, <code>b = 0.1</code> and use <code>&eta; = 0.1</code>. These are my chosen starting values. In your code they will be random, but for hand working it helps to use fixed ones. The targets for AND are 0, 0, 0, 1. Here is the whole of <b>epoch 1</b>. The weights change after every row, and the next row uses the new weights.</p>
+<div class="scroll">
+<table aria-label="Epoch 1 of learning AND">
+  <thead><tr><th>(x0, x1)</th><th>target t</th><th>net</th><th>y</th><th>error</th><th>new w0, w1, b</th></tr></thead>
+  <tbody><tr class="fire"><td class="num">(0, 0)</td><td class="num">0</td><td class="num">0.10</td><td class="num">1</td><td class="num">−1</td><td class="num">0.30, −0.20, 0.00</td></tr><tr><td class="num">(0, 1)</td><td class="num">0</td><td class="num">−0.20</td><td class="num">0</td><td class="num">0</td><td class="num">0.30, −0.20, 0.00</td></tr><tr class="fire"><td class="num">(1, 0)</td><td class="num">0</td><td class="num">0.30</td><td class="num">1</td><td class="num">−1</td><td class="num">0.20, −0.20, −0.10</td></tr><tr class="fire"><td class="num">(1, 1)</td><td class="num">1</td><td class="num">−0.10</td><td class="num">0</td><td class="num">+1</td><td class="num">0.30, −0.10, 0.00</td></tr></tbody>
+</table>
+</div>
+<p><b>Row 1.</b> net = 0.3&times;0 + (&minus;0.2)&times;0 + 0.1 = 0.1. This is above 0, so y = 1, but the target is 0. The error is &minus;1. Both inputs are 0, so only the bias changes: b = 0.1 + 0.1&times;(&minus;1) = 0.0.</p>
+<p><b>Row 3.</b> The neuron says 1 for (1, 0) but AND should say 0, so the error is &minus;1. The input x0 is 1, so w0 goes down by 0.1, and the bias goes down by 0.1. The weight w1 is unchanged because x1 = 0.</p>
+<p>The weights after each epoch are given below. The mistakes column counts the rows that were wrong in that epoch.</p>
+<div class="scroll">
+<table aria-label="Weights after each epoch for the AND example" style="max-width:30rem">
+  <thead><tr><th>epoch</th><th>mistakes</th><th>w0, w1, b at the end</th></tr></thead>
+  <tbody><tr><td class="num">1</td><td class="num">3</td><td class="num">0.30, −0.10, 0.00</td></tr><tr><td class="num">2</td><td class="num">2</td><td class="num">0.30, 0.00, 0.00</td></tr><tr><td class="num">3</td><td class="num">1</td><td class="num">0.20, 0.00, −0.10</td></tr><tr><td class="num">4</td><td class="num">2</td><td class="num">0.20, 0.10, −0.10</td></tr><tr><td class="num">5</td><td class="num">2</td><td class="num">0.20, 0.20, −0.10</td></tr><tr><td class="num">6</td><td class="num">1</td><td class="num">0.20, 0.10, −0.20</td></tr><tr><td class="num">7</td><td class="num">0</td><td class="num">0.20, 0.10, −0.20</td></tr></tbody>
+</table>
+</div>
+<p>The last epoch has no mistakes, so training stops. Learning took <b>6 epochs</b> with updates, plus one final clean epoch to confirm. In this post, "epochs needed to converge" means the number of epochs that contained at least one weight update. Say which definition you use in your report.</p>
+<figure>
+  <div class="plate"><svg width="620" height="330" viewBox="0 0 620 330" role="img" aria-label="The decision line for the AND gate moves from its starting position to a position that separates the single 1 from the three 0s"><clipPath id="c1"><rect x="60" y="20" width="300" height="270"/></clipPath><rect x="60" y="20" width="300" height="270" fill="none" stroke="var(--rule)"/><line x1="135.0" y1="20" x2="135.0" y2="290" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="285.0" y1="20" x2="285.0" y2="290" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="222.5" x2="360" y2="222.5" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="87.5" x2="360" y2="87.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="135.0" y="305" text-anchor="middle" font-size="12">0</text><text class="muted" x="285.0" y="305" text-anchor="middle" font-size="12">1</text><text class="muted" x="54" y="226.5" text-anchor="end" font-size="12">0</text><text class="muted" x="54" y="91.5" text-anchor="end" font-size="12">1</text><text x="210.0" y="322" text-anchor="middle" font-size="12.5">x0</text><text x="28" y="155.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 28 155.0)">x1</text><line x1="60.0" y1="256.2" x2="360.0" y2="-148.7" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 5" clip-path="url(#c1)"/><line x1="60.0" y1="425.0" x2="360.0" y2="-385.0" stroke="var(--bias)" stroke-width="2.5" stroke-linecap="round" clip-path="url(#c1)"/><line x1="60.0" y1="-182.5" x2="360.0" y2="357.5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" clip-path="url(#c1)"/><circle cx="135.0" cy="222.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="135.0" y="227.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="135.0" cy="87.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="135.0" y="92.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="285.0" cy="222.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="285.0" y="227.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="285.0" cy="87.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="285.0" y="92.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><g font-size="12.5"><line x1="385" y1="60" x2="415" y2="60" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5"/><text x="422" y="64" style="fill:var(--ink)">starting line</text><line x1="385" y1="90" x2="415" y2="90" stroke="var(--bias)" stroke-width="2.5"/><text x="422" y="94" style="fill:var(--ink)">after epoch 1</text><line x1="385" y1="120" x2="415" y2="120" stroke="var(--accent)" stroke-width="3"/><text x="422" y="124" style="fill:var(--ink)">after epoch 6: done</text></g></svg></div>
+  <figcaption><b>Figure 1.</b> The decision line of the AND neuron, which is the set of points where net = 0. The grey dashed line is the starting position and the amber line is after epoch 1. The blue line is the final one, with the single 1 on one side and the three 0s on the other. The point (1, 0) sits exactly on the final line, where net = 0. Since net is not above 0, it counts as output 0, which is correct. Learning is the movement of this line.</figcaption>
+</figure>
+
+<h2>4. The same steps in Python</h2>
+<p>Save this as <code>perceptron_learning.py</code> (or <a href="perceptron_learning.py">open it in this repository</a>). Install the plotting libraries once with <code>pip install numpy matplotlib</code>, then run <code>python perceptron_learning.py</code>. The perceptron itself, the <code>train</code> function, uses only plain Python. The script covers parts (i) to (v) of the exercise and saves three images: <code>gates_boundaries.png</code>, <code>xor_error.png</code> and <code>datasets.png</code>.</p>
+<div class="codebox">
+  <div class="bar"><span>perceptron_learning.py</span><button type="button" data-copy="code-pl">Copy</button></div>
+<pre id="code-pl">&quot;&quot;&quot;Exercise #03: perceptron learning rule and linear separability (Post 2).
+
+Run:  python perceptron_learning.py
+Needs numpy and matplotlib (pip install numpy matplotlib) for the datasets and plots.
+The perceptron itself uses only plain Python.
+&quot;&quot;&quot;
+import random
+
+# ---------- the perceptron ----------
+def predict(w, b, x):
+    net = w[0] * x[0] + w[1] * x[1] + b
+    return 1 if net &gt; 0 else 0              # step activation
+
+
+def train(X, T, eta=0.1, max_epochs=100, seed=0, w=None, b=None):
+    &quot;&quot;&quot;Perceptron learning rule. Returns weights, bias and the mistakes in each epoch.
+
+    For every sample:  error = t - y
+                       w_k = w_k + eta * error * x_k
+                       b   = b   + eta * error
+    Starts from small random weights unless w and b are given.
+    &quot;&quot;&quot;
+    rng = random.Random(seed)
+    if w is None:
+        w = [rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)]
+    if b is None:
+        b = rng.uniform(-0.5, 0.5)
+    w = list(w)
+    start = (list(w), b)
+    mistakes = []                           # number of wrong samples in each epoch
+    history = []                            # (w0, w1, b) after each epoch
+    for epoch in range(1, max_epochs + 1):
+        wrong = 0
+        for x, t in zip(X, T):
+            error = t - predict(w, b, x)
+            if error != 0:
+                wrong += 1
+                w[0] += eta * error * x[0]
+                w[1] += eta * error * x[1]
+                b += eta * error
+        mistakes.append(wrong)
+        history.append((w[0], w[1], b))
+        if wrong == 0:                      # a clean pass: every sample is right
+            break
+    return w, b, mistakes, history, start
+
+
+def epochs_needed(mistakes):
+    &quot;&quot;&quot;Epochs that contained at least one update. The next epoch is the clean check.&quot;&quot;&quot;
+    return len(mistakes) - 1 if mistakes[-1] == 0 else None
+
+
+GATES = {
+    &quot;AND&quot;:  [0, 0, 0, 1],
+    &quot;OR&quot;:   [0, 1, 1, 1],
+    &quot;NAND&quot;: [1, 1, 1, 0],
+    &quot;NOR&quot;:  [1, 0, 0, 0],
+    &quot;XOR&quot;:  [0, 1, 1, 0],
+}
+INPUTS = [(0, 0), (0, 1), (1, 0), (1, 1)]
+
+
+# ---------- datasets ----------
+def make_data(kind, n=40, seed=1):
+    &quot;&quot;&quot;Two classes of 2-D points. &#x27;separable&#x27; has a gap, &#x27;overlapping&#x27; does not.&quot;&quot;&quot;
+    rng = random.Random(seed)
+    if kind == &quot;separable&quot;:
+        centres, spread = [(1.0, 1.0), (4.0, 3.0)], 0.6
+    else:
+        centres, spread = [(1.8, 1.5), (3.2, 2.5)], 0.9
+    X, T = [], []
+    for label, (cx, cy) in enumerate(centres):
+        for _ in range(n):
+            X.append((rng.gauss(cx, spread), rng.gauss(cy, spread)))
+            T.append(label)
+    return X, T
+
+
+if __name__ == &quot;__main__&quot;:
+    # (ii) epochs needed for each gate
+    print(&quot;Gate   epochs  weights (w0, w1)        bias&quot;)
+    results = {}
+    for name, T in GATES.items():
+        w, b, mistakes, history, start = train(INPUTS, T, eta=0.1, max_epochs=100, seed=42)
+        results[name] = (w, b, mistakes)
+        ep = epochs_needed(mistakes)
+        print(f&quot;{name:&lt;5}  {ep if ep is not None else &#x27;never&#x27;:&gt;6}  ({w[0]:6.2f}, {w[1]:6.2f})   {b:6.2f}&quot;)
+
+    # (iv) XOR: the number of wrong samples in every epoch
+    print(&quot;\nXOR mistakes in the first 10 epochs:&quot;, results[&quot;XOR&quot;][2][:10])
+    print(&quot;XOR mistakes in the last epoch (100):&quot;, results[&quot;XOR&quot;][2][-1])
+
+    # (v) datasets
+    for kind in (&quot;separable&quot;, &quot;overlapping&quot;):
+        X, T = make_data(kind)
+        w, b, mistakes, _, _ = train(X, T, eta=0.1, max_epochs=100, seed=3)
+        state = f&quot;converged after {epochs_needed(mistakes)} epochs&quot; if mistakes[-1] == 0 else \
+                f&quot;did not converge, {mistakes[-1]} of {len(X)} wrong in epoch 100&quot;
+        print(f&quot;\n{kind}: {state}&quot;)
+
+    # (iii) and (v) plots
+    try:
+        import matplotlib
+        matplotlib.use(&quot;Agg&quot;)
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print(&quot;\nInstall matplotlib to draw the plots: pip install matplotlib&quot;)
+        raise SystemExit
+
+    def boundary(ax, w, b, lo, hi, **kw):
+        &quot;&quot;&quot;Draw the line w0*x + w1*y + b = 0.&quot;&quot;&quot;
+        if abs(w[1]) &gt; 1e-9:
+            ax.plot([lo, hi], [-(w[0] * lo + b) / w[1], -(w[0] * hi + b) / w[1]], **kw)
+        elif abs(w[0]) &gt; 1e-9:
+            ax.axvline(-b / w[0], **kw)
+
+    # one figure with four panels: the decision boundary of each gate
+    fig, axes = plt.subplots(1, 4, figsize=(14, 3.6))
+    for ax, name in zip(axes, (&quot;AND&quot;, &quot;OR&quot;, &quot;NAND&quot;, &quot;NOR&quot;)):
+        w, b, mistakes = results[name]
+        for (x0, x1), t in zip(INPUTS, GATES[name]):
+            ax.scatter(x0, x1, s=120, c=&quot;tab:blue&quot; if t else &quot;white&quot;, edgecolors=&quot;tab:blue&quot;, linewidths=2, zorder=3)
+        boundary(ax, w, b, -0.5, 1.5, color=&quot;tab:orange&quot;, lw=2)
+        ax.set(xlim=(-0.5, 1.5), ylim=(-0.5, 1.5), title=f&quot;{name}: {epochs_needed(mistakes)} epochs&quot;, xlabel=&quot;x0&quot;, ylabel=&quot;x1&quot;)
+        ax.set_aspect(&quot;equal&quot;)
+    fig.tight_layout()
+    fig.savefig(&quot;gates_boundaries.png&quot;, dpi=150)
+
+    # XOR: error per epoch
+    fig, ax = plt.subplots(figsize=(5, 3.4))
+    ax.plot(range(1, 101), results[&quot;XOR&quot;][2], color=&quot;tab:red&quot;)
+    ax.set(xlabel=&quot;epoch&quot;, ylabel=&quot;wrong samples&quot;, title=&quot;XOR never reaches zero&quot;, ylim=(0, 4.5))
+    fig.tight_layout()
+    fig.savefig(&quot;xor_error.png&quot;, dpi=150)
+
+    # the two datasets: boundary and error per epoch
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    for row, kind in enumerate((&quot;separable&quot;, &quot;overlapping&quot;)):
+        X, T = make_data(kind)
+        w, b, mistakes, _, _ = train(X, T, eta=0.1, max_epochs=100, seed=3)
+        ax = axes[row][0]
+        for (x0, x1), t in zip(X, T):
+            ax.scatter(x0, x1, s=25, c=&quot;tab:blue&quot; if t else &quot;tab:red&quot;, alpha=.8)
+        boundary(ax, w, b, -2, 7, color=&quot;black&quot;, lw=2)
+        ax.set(xlim=(-1, 6), ylim=(-1, 5), title=f&quot;{kind} data&quot;, xlabel=&quot;x0&quot;, ylabel=&quot;x1&quot;)
+        axes[row][1].plot(range(1, len(mistakes) + 1), mistakes)
+        axes[row][1].set(xlabel=&quot;epoch&quot;, ylabel=&quot;wrong samples&quot;, title=f&quot;error per epoch ({kind})&quot;)
+    fig.tight_layout()
+    fig.savefig(&quot;datasets.png&quot;, dpi=150)
+    print(&quot;\nSaved gates_boundaries.png, xor_error.png and datasets.png&quot;)
+</pre>
+</div>
+<div class="lab">Output from running the file</div>
+<pre class="out" id="out-pl">Gate   epochs  weights (w0, w1)        bias
+AND         9  (  0.24,   0.13)    -0.32
+OR          5  (  0.24,   0.03)    -0.02
+NAND        6  ( -0.16,  -0.17)     0.28
+NOR         6  ( -0.16,  -0.47)     0.08
+XOR     never  ( -0.16,  -0.07)     0.08
+
+XOR mistakes in the first 10 epochs: [1, 1, 2, 1, 3, 1, 3, 3, 4, 4]
+XOR mistakes in the last epoch (100): 4
+
+separable: converged after 19 epochs
+
+overlapping: did not converge, 3 of 80 wrong in epoch 100</pre>
+
+<h2>5. Epochs needed for AND, OR, NAND and NOR (part ii)</h2>
+<p>The script trains each gate from random weights between &minus;0.5 and 0.5 (seed 42, &eta; = 0.1, at most 100 epochs). Copy your own numbers into this kind of table for the report.</p>
+<div class="scroll">
+<table aria-label="Epochs needed for each gate">
+  <thead><tr><th class="l">gate</th><th>random start (w0, w1, b)</th><th>epochs needed</th><th>final (w0, w1, b)</th></tr></thead>
+  <tbody><tr><td class="l">AND</td><td class="num">0.14, −0.47, −0.22</td><td class="num"><b>9</b></td><td class="num">0.24, 0.13, −0.32</td></tr><tr><td class="l">OR</td><td class="num">0.14, −0.47, −0.22</td><td class="num"><b>5</b></td><td class="num">0.24, 0.03, −0.02</td></tr><tr><td class="l">NAND</td><td class="num">0.14, −0.47, −0.22</td><td class="num"><b>6</b></td><td class="num">−0.16, −0.17, 0.28</td></tr><tr><td class="l">NOR</td><td class="num">0.14, −0.47, −0.22</td><td class="num"><b>6</b></td><td class="num">−0.16, −0.47, 0.08</td></tr><tr class="fire"><td class="l">XOR</td><td class="num">0.14, −0.47, −0.22</td><td class="num"><b>never</b></td><td class="num">−0.16, −0.07, 0.08</td></tr></tbody>
+</table>
+</div>
+<p>One run depends on the random start, so a better table repeats the training several times. Here are the average epochs over 20 different random starts, for three learning rates:</p>
+<div class="scroll">
+<table aria-label="Average epochs over 20 random starts" style="max-width:30rem">
+  <thead><tr><th class="l">learning rate &eta;</th><th>AND</th><th>OR</th><th>NAND</th><th>NOR</th></tr></thead>
+  <tbody><tr><td class="l">0.1</td><td class="num">5.6</td><td class="num">4.4</td><td class="num">5.8</td><td class="num">4.8</td></tr><tr><td class="l">0.5</td><td class="num">5.2</td><td class="num">2.7</td><td class="num">5.2</td><td class="num">3.1</td></tr><tr><td class="l">1.0</td><td class="num">5.0</td><td class="num">2.8</td><td class="num">5.0</td><td class="num">3.0</td></tr></tbody>
+</table>
+</div>
+<p>Each gate takes a handful of epochs. A larger learning rate learns OR and NOR faster here, but a large rate is not always better. A big nudge can overshoot a good line. Try different rates and write down what you see.</p>
+
+<h2>6. The decision boundary after each gate (part iii)</h2>
+<p>The neuron says 1 when w0&middot;x0 + w1&middot;x1 + b &gt; 0. The boundary is the line where this sum is exactly 0. Solving for x1 gives the line you can plot:</p>
+<div class="eq">x1 = &minus;(w0&middot;x0 + b) / w1</div>
+<p>If w1 is 0 the line is vertical at x0 = &minus;b / w0. The script handles both cases in its <code>boundary</code> function.</p>
+<figure>
+  <div class="plate"><svg width="600" height="500" viewBox="0 0 600 500" role="img" aria-label="Decision lines learned for AND, OR, NAND and NOR; each line separates the 1 outputs from the 0 outputs"><clipPath id="g0"><rect x="50" y="24" width="200" height="170"/></clipPath><rect x="50" y="24" width="200" height="170" fill="none" stroke="var(--rule)"/><line x1="100.0" y1="24" x2="100.0" y2="194" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="200.0" y1="24" x2="200.0" y2="194" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="50" y1="151.5" x2="250" y2="151.5" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="50" y1="66.5" x2="250" y2="66.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="100.0" y="209" text-anchor="middle" font-size="12">0</text><text class="muted" x="200.0" y="209" text-anchor="middle" font-size="12">1</text><text class="muted" x="44" y="155.5" text-anchor="end" font-size="12">0</text><text class="muted" x="44" y="70.5" text-anchor="end" font-size="12">1</text><text x="150.0" y="226" text-anchor="middle" font-size="12.5">x0</text><text x="18" y="109.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 18 109.0)">x1</text><line x1="50.0" y1="-150.9" x2="250.0" y2="174.7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" clip-path="url(#g0)"/><circle cx="100.0" cy="151.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="100.0" y="156.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="100.0" cy="66.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="100.0" y="71.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="200.0" cy="151.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="200.0" y="156.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="200.0" cy="66.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="200.0" y="71.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><text x="150" y="17" text-anchor="middle" font-size="13.5" font-weight="600">AND: 9 epochs</text><clipPath id="g1"><rect x="350" y="24" width="200" height="170"/></clipPath><rect x="350" y="24" width="200" height="170" fill="none" stroke="var(--rule)"/><line x1="400.0" y1="24" x2="400.0" y2="194" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="500.0" y1="24" x2="500.0" y2="194" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="350" y1="151.5" x2="550" y2="151.5" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="350" y1="66.5" x2="550" y2="66.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="400.0" y="209" text-anchor="middle" font-size="12">0</text><text class="muted" x="500.0" y="209" text-anchor="middle" font-size="12">1</text><text class="muted" x="344" y="155.5" text-anchor="end" font-size="12">0</text><text class="muted" x="344" y="70.5" text-anchor="end" font-size="12">1</text><text x="450.0" y="226" text-anchor="middle" font-size="12.5">x0</text><text x="318" y="109.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 318 109.0)">x1</text><line x1="350.0" y1="-340.2" x2="550.0" y2="1287.2" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" clip-path="url(#g1)"/><circle cx="400.0" cy="151.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="400.0" y="156.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="400.0" cy="66.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="400.0" y="71.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="500.0" cy="151.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="500.0" y="156.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="500.0" cy="66.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="500.0" y="71.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><text x="450" y="17" text-anchor="middle" font-size="13.5" font-weight="600">OR: 5 epochs</text><clipPath id="g2"><rect x="50" y="274" width="200" height="170"/></clipPath><rect x="50" y="274" width="200" height="170" fill="none" stroke="var(--rule)"/><line x1="100.0" y1="274" x2="100.0" y2="444" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="200.0" y1="274" x2="200.0" y2="444" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="50" y1="401.5" x2="250" y2="401.5" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="50" y1="316.5" x2="250" y2="316.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="100.0" y="459" text-anchor="middle" font-size="12">0</text><text class="muted" x="200.0" y="459" text-anchor="middle" font-size="12">1</text><text class="muted" x="44" y="405.5" text-anchor="end" font-size="12">0</text><text class="muted" x="44" y="320.5" text-anchor="end" font-size="12">1</text><text x="150.0" y="476" text-anchor="middle" font-size="12.5">x0</text><text x="18" y="359.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 18 359.0)">x1</text><line x1="50.0" y1="228.9" x2="250.0" y2="384.9" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" clip-path="url(#g2)"/><circle cx="100.0" cy="401.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="100.0" y="406.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="100.0" cy="316.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="100.0" y="321.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="200.0" cy="401.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="200.0" y="406.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="200.0" cy="316.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="200.0" y="321.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><text x="150" y="267" text-anchor="middle" font-size="13.5" font-weight="600">NAND: 6 epochs</text><clipPath id="g3"><rect x="350" y="274" width="200" height="170"/></clipPath><rect x="350" y="274" width="200" height="170" fill="none" stroke="var(--rule)"/><line x1="400.0" y1="274" x2="400.0" y2="444" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="500.0" y1="274" x2="500.0" y2="444" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="350" y1="401.5" x2="550" y2="401.5" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="350" y1="316.5" x2="550" y2="316.5" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="400.0" y="459" text-anchor="middle" font-size="12">0</text><text class="muted" x="500.0" y="459" text-anchor="middle" font-size="12">1</text><text class="muted" x="344" y="405.5" text-anchor="end" font-size="12">0</text><text class="muted" x="344" y="320.5" text-anchor="end" font-size="12">1</text><text x="450.0" y="476" text-anchor="middle" font-size="12.5">x0</text><text x="318" y="359.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 318 359.0)">x1</text><line x1="350.0" y1="373.7" x2="550.0" y2="431.2" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" clip-path="url(#g3)"/><circle cx="400.0" cy="401.5" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2.2"/><text x="400.0" y="406.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--card)">1</text><circle cx="400.0" cy="316.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="400.0" y="321.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="500.0" cy="401.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="500.0" y="406.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><circle cx="500.0" cy="316.5" r="11" fill="var(--card)" stroke="var(--accent)" stroke-width="2.2"/><text x="500.0" y="321.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--accent)">0</text><text x="450" y="267" text-anchor="middle" font-size="13.5" font-weight="600">NOR: 6 epochs</text></svg></div>
+  <figcaption><b>Figure 2.</b> The line found for each gate. In every panel the filled points (output 1) are on one side of the line and the hollow points (output 0) are on the other. The lines are different because they were learned, not chosen. Many different lines are correct for the same gate.</figcaption>
+</figure>
+
+<h2>7. XOR: the error never reaches zero (part iv)</h2>
+<p>Now train the same perceptron on XOR, whose targets are 0, 1, 1, 0. The number of wrong rows in each epoch is shown below. In the first ten epochs it was 1, 1, 2, 1, 3, 1, 3, 3, 4, 4, and it never settled at 0.</p>
+<figure>
+  <div class="plate"><svg width="600" height="270" viewBox="0 0 600 270" role="img" aria-label="Number of wrong XOR rows in each of 100 epochs; it never reaches zero"><clipPath id="x1c"><rect x="60" y="20" width="480" height="200"/></clipPath><rect x="60" y="20" width="480" height="200" fill="none" stroke="var(--rule)"/><line x1="60.0" y1="20" x2="60.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="176.4" y1="20" x2="176.4" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="297.6" y1="20" x2="297.6" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="418.8" y1="20" x2="418.8" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="540.0" y1="20" x2="540.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="220.0" x2="540" y2="220.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="175.6" x2="540" y2="175.6" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="131.1" x2="540" y2="131.1" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="86.7" x2="540" y2="86.7" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="60" y1="42.2" x2="540" y2="42.2" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="60.0" y="235" text-anchor="middle" font-size="12">1</text><text class="muted" x="176.4" y="235" text-anchor="middle" font-size="12">25</text><text class="muted" x="297.6" y="235" text-anchor="middle" font-size="12">50</text><text class="muted" x="418.8" y="235" text-anchor="middle" font-size="12">75</text><text class="muted" x="540.0" y="235" text-anchor="middle" font-size="12">100</text><text class="muted" x="54" y="224.0" text-anchor="end" font-size="12">0</text><text class="muted" x="54" y="179.6" text-anchor="end" font-size="12">1</text><text class="muted" x="54" y="135.1" text-anchor="end" font-size="12">2</text><text class="muted" x="54" y="90.7" text-anchor="end" font-size="12">3</text><text class="muted" x="54" y="46.2" text-anchor="end" font-size="12">4</text><text x="300.0" y="252" text-anchor="middle" font-size="12.5">epoch</text><text x="28" y="120.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 28 120.0)">wrong rows</text><line x1="60" y1="220.0" x2="540" y2="220.0" stroke="var(--good)" stroke-width="2"/><text style="fill:var(--good)" x="534" y="213.0" text-anchor="end" font-size="12" font-weight="600">zero errors (never reached)</text><polyline points="60.0,175.6 64.8,175.6 69.7,131.1 74.5,175.6 79.4,86.7 84.2,175.6 89.1,86.7 93.9,86.7 98.8,42.2 540.0,42.2" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" clip-path="url(#x1c)"/></svg></div>
+  <figcaption><b>Figure 3.</b> Wrong rows per epoch for XOR over 100 epochs. The error climbs to 4 and stays there: the weights just go round in a repeating cycle and never touch zero. Training for more epochs will not help.</figcaption>
+</figure>
+<p>The reason is geometry, as you saw in Post 1 and Post 3. A perceptron draws one straight line. For AND, OR, NAND and NOR a single line can separate the 1s from the 0s, so we say they are <b>linearly separable</b>. For XOR the two 1s sit on opposite corners, and no single line separates them from the two 0s. The <b>perceptron convergence theorem</b> says that if a separating line exists, the learning rule is guaranteed to find one in a finite number of epochs. If none exists, the rule never settles. Post 3 shows how a hidden layer fixes this.</p>
+
+<h2>8. Separable and non-separable datasets (part v)</h2>
+<p>The same idea works for any 2-D points, not only logic gates. The function <code>make_data</code> creates two groups of random points. In the first dataset the groups are far apart. In the second they overlap. Squares and circles are the two classes, and the black line is the perceptron's boundary at the end of training.</p>
+<figure>
+  <div class="plate"><svg width="600" height="262" viewBox="0 0 600 262" role="img" aria-label="separable data with the learned line, and wrong samples per epoch"><clipPath id="d1"><rect x="55" y="20" width="250" height="200"/></clipPath><rect x="55" y="20" width="250" height="200" fill="none" stroke="var(--rule)"/><line x1="90.7" y1="20" x2="90.7" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="162.1" y1="20" x2="162.1" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="233.6" y1="20" x2="233.6" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="305.0" y1="20" x2="305.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="186.7" x2="305" y2="186.7" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="120.0" x2="305" y2="120.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="53.3" x2="305" y2="53.3" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="90.7" y="235" text-anchor="middle" font-size="12">0</text><text class="muted" x="162.1" y="235" text-anchor="middle" font-size="12">2</text><text class="muted" x="233.6" y="235" text-anchor="middle" font-size="12">4</text><text class="muted" x="305.0" y="235" text-anchor="middle" font-size="12">6</text><text class="muted" x="49" y="190.7" text-anchor="end" font-size="12">0</text><text class="muted" x="49" y="124.0" text-anchor="end" font-size="12">2</text><text class="muted" x="49" y="57.3" text-anchor="end" font-size="12">4</text><text x="180.0" y="252" text-anchor="middle" font-size="12.5">x0</text><text x="23" y="120.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 23 120.0)">x1</text><line x1="55.0" y1="-407.8" x2="305.0" y2="777.9" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" clip-path="url(#d1)"/><g clip-path="url(#d1)" fill="none" stroke-opacity=".85"><path d="M237 111h0 M244 98h0 M181 91h0 M213 97h0 M230 62h0 M236 87h0 M242 123h0 M260 108h0 M243 109h0 M213 95h0 M274 73h0 M221 92h0 M209 87h0 M221 72h0 M204 93h0 M216 101h0 M249 84h0 M246 63h0 M258 114h0 M245 122h0 M232 48h0 M229 94h0 M237 86h0 M234 102h0 M257 69h0 M229 80h0 M248 66h0 M242 73h0 M228 108h0 M223 66h0 M255 84h0 M221 81h0 M269 60h0 M219 88h0 M202 109h0 M238 86h0 M254 61h0 M251 60h0 M222 109h0 M244 33h0" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/><path d="M154 124h0 M128 169h0 M103 153h0 M105 182h0 M131 151h0 M138 172h0 M127 155h0 M94 143h0 M133 106h0 M131 156h0 M153 149h0 M146 161h0 M131 133h0 M141 151h0 M103 144h0 M128 139h0 M131 132h0 M125 149h0 M141 175h0 M118 163h0 M169 155h0 M140 141h0 M120 184h0 M147 161h0 M142 179h0 M117 128h0 M157 179h0 M98 154h0 M142 150h0 M133 173h0 M139 131h0 M117 182h0 M110 138h0 M89 155h0 M105 156h0 M121 153h0 M159 145h0 M155 156h0 M116 146h0 M66 154h0" stroke="var(--bias)" stroke-width="7" stroke-linecap="square"/></g><clipPath id="d1c"><rect x="375" y="20" width="200" height="200"/></clipPath><rect x="375" y="20" width="200" height="200" fill="none" stroke="var(--rule)"/><line x1="375.0" y1="20" x2="375.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="575.0" y1="20" x2="575.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="220.0" x2="575" y2="220.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="180.0" x2="575" y2="180.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="140.0" x2="575" y2="140.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="100.0" x2="575" y2="100.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="60.0" x2="575" y2="60.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="20.0" x2="575" y2="20.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="375.0" y="235" text-anchor="middle" font-size="12">1</text><text class="muted" x="575.0" y="235" text-anchor="middle" font-size="12">20</text><text class="muted" x="369" y="224.0" text-anchor="end" font-size="12">0</text><text class="muted" x="369" y="184.0" text-anchor="end" font-size="12">1</text><text class="muted" x="369" y="144.0" text-anchor="end" font-size="12">2</text><text class="muted" x="369" y="104.0" text-anchor="end" font-size="12">3</text><text class="muted" x="369" y="64.0" text-anchor="end" font-size="12">4</text><text class="muted" x="369" y="24.0" text-anchor="end" font-size="12">5</text><text x="475.0" y="252" text-anchor="middle" font-size="12.5">epoch</text><text x="343" y="120.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 343 120.0)">wrong samples</text><polyline points="375.0,140.0 385.5,140.0 396.1,60.0 406.6,140.0 417.1,100.0 427.6,100.0 438.2,140.0 448.7,100.0 459.2,100.0 469.7,100.0 480.3,140.0 490.8,100.0 501.3,100.0 511.8,140.0 522.4,100.0 532.9,140.0 543.4,100.0 553.9,140.0 564.5,180.0 575.0,220.0" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="575.0" cy="220.0" r="4.5" fill="var(--good)"/></svg></div>
+  <figcaption><b>Figure 4a.</b> Separable data (80 points). The wrong samples per epoch bounce around at first and then fall to 0 in epoch 20, shown by the green dot. That is 19 epochs with updates plus the clean epoch, and training stops there.</figcaption>
+</figure>
+<figure>
+  <div class="plate"><svg width="600" height="262" viewBox="0 0 600 262" role="img" aria-label="overlapping data with the learned line, and wrong samples per epoch"><clipPath id="d2"><rect x="55" y="20" width="250" height="200"/></clipPath><rect x="55" y="20" width="250" height="200" fill="none" stroke="var(--rule)"/><line x1="90.7" y1="20" x2="90.7" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="162.1" y1="20" x2="162.1" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="233.6" y1="20" x2="233.6" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="305.0" y1="20" x2="305.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="186.7" x2="305" y2="186.7" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="120.0" x2="305" y2="120.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="55" y1="53.3" x2="305" y2="53.3" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="90.7" y="235" text-anchor="middle" font-size="12">0</text><text class="muted" x="162.1" y="235" text-anchor="middle" font-size="12">2</text><text class="muted" x="233.6" y="235" text-anchor="middle" font-size="12">4</text><text class="muted" x="305.0" y="235" text-anchor="middle" font-size="12">6</text><text class="muted" x="49" y="190.7" text-anchor="end" font-size="12">0</text><text class="muted" x="49" y="124.0" text-anchor="end" font-size="12">2</text><text class="muted" x="49" y="57.3" text-anchor="end" font-size="12">4</text><text x="180.0" y="252" text-anchor="middle" font-size="12.5">x0</text><text x="23" y="120.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 23 120.0)">x1</text><line x1="55.0" y1="239.0" x2="305.0" y2="-230.8" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" clip-path="url(#d2)"/><g clip-path="url(#d2)" fill="none" stroke-opacity=".85"><path d="M210 140h0 M220 120h0 M126 110h0 M174 119h0 M200 66h0 M208 104h0 M218 158h0 M245 136h0 M219 137h0 M174 115h0 M266 82h0 M186 112h0 M168 104h0 M187 82h0 M161 113h0 M178 125h0 M228 100h0 M224 68h0 M242 144h0 M222 156h0 M203 46h0 M199 114h0 M210 103h0 M206 126h0 M240 77h0 M198 94h0 M226 72h0 M218 82h0 M197 135h0 M189 73h0 M236 99h0 M187 94h0 M258 63h0 M183 105h0 M158 137h0 M211 103h0 M236 65h0 M232 64h0 M187 137h0 M221 23h0" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/><path d="M196 93h0 M157 160h0 M120 136h0 M122 180h0 M161 133h0 M173 164h0 M155 139h0 M107 121h0 M165 65h0 M162 141h0 M195 131h0 M184 148h0 M162 106h0 M177 133h0 M120 123h0 M157 115h0 M162 104h0 M153 131h0 M176 169h0 M142 152h0 M219 139h0 M176 118h0 M146 183h0 M186 149h0 M178 176h0 M141 99h0 M201 176h0 M112 138h0 M178 132h0 M165 166h0 M174 103h0 M141 180h0 M131 114h0 M99 139h0 M123 141h0 M147 136h0 M203 124h0 M198 141h0 M140 125h0 M64 138h0" stroke="var(--bias)" stroke-width="7" stroke-linecap="square"/></g><clipPath id="d2c"><rect x="375" y="20" width="200" height="200"/></clipPath><rect x="375" y="20" width="200" height="200" fill="none" stroke="var(--rule)"/><line x1="375.0" y1="20" x2="375.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="474.0" y1="20" x2="474.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="575.0" y1="20" x2="575.0" y2="220" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="220.0" x2="575" y2="220.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="180.0" x2="575" y2="180.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="140.0" x2="575" y2="140.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="100.0" x2="575" y2="100.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="60.0" x2="575" y2="60.0" stroke="var(--rule)" stroke-dasharray="3 4"/><line x1="375" y1="20.0" x2="575" y2="20.0" stroke="var(--rule)" stroke-dasharray="3 4"/><text class="muted" x="375.0" y="235" text-anchor="middle" font-size="12">1</text><text class="muted" x="474.0" y="235" text-anchor="middle" font-size="12">50</text><text class="muted" x="575.0" y="235" text-anchor="middle" font-size="12">100</text><text class="muted" x="369" y="224.0" text-anchor="end" font-size="12">0</text><text class="muted" x="369" y="184.0" text-anchor="end" font-size="12">1</text><text class="muted" x="369" y="144.0" text-anchor="end" font-size="12">2</text><text class="muted" x="369" y="104.0" text-anchor="end" font-size="12">3</text><text class="muted" x="369" y="64.0" text-anchor="end" font-size="12">4</text><text class="muted" x="369" y="24.0" text-anchor="end" font-size="12">5</text><text x="475.0" y="252" text-anchor="middle" font-size="12.5">epoch</text><text x="343" y="120.0" text-anchor="middle" font-size="12.5" transform="rotate(-90 343 120.0)">wrong samples</text><polyline points="375.0,140.0 377.0,100.0 379.0,140.0 381.1,100.0 383.1,60.0 385.1,60.0 387.1,60.0 389.1,140.0 391.2,140.0 393.2,100.0 395.2,60.0 397.2,60.0 399.2,60.0 401.3,60.0 403.3,60.0 405.3,100.0 407.3,100.0 409.3,60.0 411.4,60.0 413.4,60.0 415.4,60.0 417.4,100.0 419.4,100.0 421.5,60.0 423.5,60.0 425.5,60.0 427.5,60.0 429.5,100.0 431.6,100.0 433.6,60.0 435.6,100.0 437.6,100.0 439.6,60.0 441.7,60.0 443.7,60.0 445.7,60.0 447.7,100.0 449.7,100.0 451.8,60.0 453.8,60.0 455.8,60.0 457.8,60.0 459.8,100.0 461.9,100.0 463.9,60.0 465.9,60.0 467.9,60.0 469.9,60.0 472.0,100.0 474.0,100.0 476.0,60.0 478.0,60.0 480.1,60.0 482.1,60.0 484.1,100.0 486.1,100.0 488.1,60.0 490.2,100.0 492.2,100.0 494.2,60.0 496.2,60.0 498.2,60.0 500.3,60.0 502.3,100.0 504.3,100.0 506.3,60.0 508.3,60.0 510.4,60.0 512.4,60.0 514.4,100.0 516.4,100.0 518.4,60.0 520.5,60.0 522.5,60.0 524.5,60.0 526.5,100.0 528.5,100.0 530.6,60.0 532.6,100.0 534.6,100.0 536.6,60.0 538.6,60.0 540.7,60.0 542.7,60.0 544.7,100.0 546.7,100.0 548.7,60.0 550.8,60.0 552.8,60.0 554.8,60.0 556.8,100.0 558.8,100.0 560.9,60.0 562.9,60.0 564.9,60.0 566.9,60.0 568.9,100.0 571.0,100.0 573.0,60.0 575.0,100.0" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <figcaption><b>Figure 4b.</b> Overlapping data. No line can separate the classes, so the error never reaches 0. After 100 epochs, 3 of 80 samples were still wrong in the last epoch. The line also keeps moving, so where you stop decides which line you get.</figcaption>
+</figure>
+<p>Do not read the sharp jumps in the error curve as a mistake in your code. The error here counts wrong samples, which is a whole number, so the curve changes in steps. For non-separable data the curve oscillates, which is exactly the behaviour the exercise wants you to show.</p>
+
+<h2>9. Try the trainer</h2>
+<p>Choose a gate, type your own starting weights, bias and learning rate, and watch the training epoch by epoch. Use the numbers from section 3 to confirm that you get the same table.</p>
+<div class="calc">
+  <h4>Settings</h4>
+  <div class="cgrid">
+    <div><label for="t-gate">gate</label><select id="t-gate"><option>AND</option><option>OR</option><option>NAND</option><option>NOR</option><option>XOR</option></select></div>
+    <div><label for="t-w0">w0</label><input type="number" id="t-w0" step="any" value="0.3"></div>
+    <div><label for="t-w1">w1</label><input type="number" id="t-w1" step="any" value="-0.2"></div>
+    <div><label for="t-b">b</label><input type="number" id="t-b" step="any" value="0.1"></div>
+    <div><label for="t-eta">rate &eta;</label><input type="number" id="t-eta" step="any" value="0.1"></div>
+    <div><label for="t-max">max epochs</label><input type="number" id="t-max" step="1" min="1" max="200" value="20"></div>
+  </div>
+  <div class="res" id="t-out" aria-live="polite"></div>
+</div>
+
+<h2>10. What to submit (part vi)</h2>
+<ul class="tips">
+  <li><b>The code:</b> your own <code>.py</code> file, with comments, that runs from start to finish.</li>
+  <li><b>The plots:</b> the decision boundary of each of the four gates, the XOR error curve, and both datasets with their boundaries and error per epoch.</li>
+  <li><b>The epoch table:</b> epochs needed for AND, OR, NAND and NOR, with the learning rate and the random start you used.</li>
+  <li><b>A short note</b> in your own words: why XOR and the overlapping dataset never converge, while the other four gates and the separable dataset do.</li>
+</ul>
+
+<h2>11. Common mistakes</h2>
+<ul class="tips">
+  <li><b>Updating the bias too.</b> The bias gets its own update, <code>b += eta * error</code>. Without it, the line is forced through the origin.</li>
+  <li><b>Wrong sign of the error.</b> It is <code>target &minus; output</code>. Reversing it makes the neuron move away from the answer.</li>
+  <li><b>Stopping after one epoch.</b> Stop only when a whole epoch has no mistakes, or when the maximum number of epochs is reached.</li>
+  <li><b>No maximum epoch count.</b> XOR never converges, so a loop that waits for zero errors will run forever. Always set a limit.</li>
+  <li><b>Starting every weight at 0.</b> It can work for these small gates, but random starts are what the exercise asks for. Set a seed so your results can be repeated.</li>
+  <li><b>Hiding the randomness.</b> Print the seed and the starting weights next to your table, so that your marker can reproduce your numbers.</li>
+</ul>
+
+<div class="try">
+  <h3>Your turn</h3>
+  <ol>
+    <li>By hand, train the OR gate for one epoch from <code>w0 = 0.1, w1 = 0.1, b = &minus;0.3</code> with &eta; = 0.2. Write a table like the one in section 3.</li>
+    <li>Use the trainer in section 9 to check your table.</li>
+    <li>Run the script with three different seeds and note how the epochs change.</li>
+    <li>Change the spread in <code>make_data</code> to make the two groups move closer together. At what point does the training stop converging?</li>
+  </ol>
+</div>
+
+<h2>What to remember</h2>
+<ul>
+  <li>The perceptron rule is: guess, check, nudge. Nothing changes when the answer is right.</li>
+  <li>An epoch is one pass through all the training examples. Training stops after an epoch with zero mistakes.</li>
+  <li>If the classes can be separated by a straight line, the rule is guaranteed to find a line. If not, the error never reaches zero.</li>
+  <li>AND, OR, NAND and NOR are linearly separable. XOR is not, and that is why we need hidden layers.</li>
+</ul>
+
+<nav class="pager"><a href="post-01-and-gate.html">&larr; Post 1: Your first neuron</a><a href="index.html">All posts</a><a href="post-03-backpropagation.html">Post 3: Backpropagation &rarr;</a></nav>
+<footer class="post">Exercise reference: Exercise #03 (perceptron learning rule and linear separability), CO4.</footer>
+</div>
+
+<script>
+(function(){
+  var GATES={AND:[0,0,0,1],OR:[0,1,1,1],NAND:[1,1,1,0],NOR:[1,0,0,0],XOR:[0,1,1,0]};
+  var X=[[0,0],[0,1],[1,0],[1,1]];
+  function g(id){return parseFloat(document.getElementById(id).value)}
+  function f2(v){return (Math.abs(v)<0.005?0:v).toFixed(2).replace('-','−')}
+  function run(){
+    var T=GATES[document.getElementById('t-gate').value],w0=g('t-w0'),w1=g('t-w1'),b=g('t-b'),eta=g('t-eta'),mx=Math.floor(g('t-max'));
+    var out=document.getElementById('t-out');
+    if(![w0,w1,b,eta,mx].every(isFinite)||mx<1){out.innerHTML='<p class="err">Fill in every box with a number.</p>';return}
+    mx=Math.min(mx,200);
+    var rows='',done=-1,last=0;
+    for(var e=1;e<=mx;e++){
+      var wrong=0;
+      for(var i=0;i<4;i++){
+        var net=w0*X[i][0]+w1*X[i][1]+b,y=net>0?1:0,er=T[i]-y;
+        if(er!==0){wrong++;w0+=eta*er*X[i][0];w1+=eta*er*X[i][1];b+=eta*er}
+      }
+      rows+='<tr'+(wrong===0?'':' class="fire"')+'><td class="num">'+e+'</td><td class="num">'+wrong+'</td><td class="num">'+f2(w0)+', '+f2(w1)+', '+f2(b)+'</td></tr>';
+      last=wrong;
+      if(wrong===0){done=e-1;break}
+    }
+    var msg=done>=0?'<p><b>Converged.</b> '+done+' epochs with updates, then a clean epoch with no mistakes.</p>':'<p><b>Not converged</b> in '+mx+' epochs. The last epoch still had '+last+' wrong rows.</p>';
+    out.innerHTML=msg+'<div class="scroll"><table><thead><tr><th>epoch</th><th>mistakes</th><th>w0, w1, b at the end</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.calc input,.calc select'),function(e){e.addEventListener('input',run);e.addEventListener('change',run)});
+  run();
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-copy]'),function(btn){
+    btn.addEventListener('click',function(){
+      var node=document.getElementById(btn.getAttribute('data-copy'));
+      function fallback(){var r=document.createRange();r.selectNodeContents(node);var s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected';}
+      try{navigator.clipboard.writeText(node.textContent).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1500)},fallback)}catch(e){fallback()}
+    });
+  });
+})();
+</script>
+<script data-goatcounter="https://ci-practice.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
